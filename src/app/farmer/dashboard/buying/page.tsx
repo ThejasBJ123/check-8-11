@@ -1,15 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Download, Filter, ShoppingCart, Image as ImageIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -23,7 +16,8 @@ import {
   DialogTrigger,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 type Product = {
   id: string;
@@ -41,7 +35,7 @@ const initialProducts: Product[] = [
     seller: 'Farm Supplies Inc.',
     quantity: '10 bags',
     price: '₹1200/bag',
-    imageUrl: 'https://picsum.photos/seed/fertilizer/40/40',
+    imageUrl: 'https://picsum.photos/seed/fertilizer/400/300',
   },
   {
     id: 'PROD002',
@@ -49,7 +43,7 @@ const initialProducts: Product[] = [
     seller: 'Seed & Co.',
     quantity: '50 packets',
     price: '₹300/packet',
-    imageUrl: 'https://picsum.photos/seed/maize/40/40',
+    imageUrl: 'https://picsum.photos/seed/maize/400/300',
   },
   {
     id: 'PROD003',
@@ -57,7 +51,7 @@ const initialProducts: Product[] = [
     seller: 'Anusha Kumari',
     quantity: '20 kg',
     price: '₹40/kg',
-    imageUrl: 'https://picsum.photos/seed/tomatoes-buy/40/40',
+    imageUrl: 'https://picsum.photos/seed/tomatoes-buy/400/300',
   },
    {
     id: 'PROD004',
@@ -65,7 +59,7 @@ const initialProducts: Product[] = [
     seller: 'Agro Chemicals',
     quantity: '5 Liters',
     price: '₹800/Litre',
-    imageUrl: 'https://picsum.photos/seed/pesticide/40/40',
+    imageUrl: 'https://picsum.photos/seed/pesticide/400/300',
   },
 ];
 
@@ -136,40 +130,42 @@ export default function BuyingPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Product Name</TableHead>
-              <TableHead>Seller</TableHead>
-              <TableHead>Available Quantity</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredProducts.map((product) => (
-              <TableRow key={product.id}>
-                <TableCell className="flex items-center gap-4 font-medium">
-                   <Avatar>
-                    <AvatarImage src={product.imageUrl} alt={product.name} data-ai-hint="product photo"/>
-                    <AvatarFallback><ImageIcon /></AvatarFallback>
-                  </Avatar>
-                  {product.name}
-                </TableCell>
-                <TableCell>{product.seller}</TableCell>
-                <TableCell>{product.quantity}</TableCell>
-                <TableCell>{product.price}</TableCell>
-                <TableCell className="text-right">
-                  <Button size="sm" onClick={() => handleBuyClick(product)}>
-                    <ShoppingCart className="mr-2 h-4 w-4" />
-                    Buy Now
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {filteredProducts.length > 0 ? (
+          filteredProducts.map((product) => (
+            <Card key={product.id} className="flex flex-col">
+              <CardHeader className="p-0">
+                <div className="relative h-48 w-full">
+                  <Image 
+                    src={product.imageUrl} 
+                    alt={product.name} 
+                    fill 
+                    className="object-cover rounded-t-lg"
+                    data-ai-hint="product photo"
+                  />
+                  <Badge className="absolute top-2 right-2" variant="secondary">
+                    {product.quantity} left
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="p-4 flex-grow">
+                <h3 className="text-lg font-bold">{product.name}</h3>
+                <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
+                <p className="text-xl font-semibold mt-2">{product.price}</p>
+              </CardContent>
+              <CardFooter className="p-4 pt-0">
+                <Button className="w-full" onClick={() => handleBuyClick(product)}>
+                  <ShoppingCart className="mr-2 h-4 w-4" />
+                  Buy Now
+                </Button>
+              </CardFooter>
+            </Card>
+          ))
+        ) : (
+          <div className="col-span-full text-center py-24 text-muted-foreground">
+            No products found.
+          </div>
+        )}
       </div>
 
       {/* Confirmation Dialog */}
@@ -178,7 +174,7 @@ export default function BuyingPage() {
           <DialogHeader>
             <DialogTitle>Confirm Purchase</DialogTitle>
             <DialogDescription>
-              Are you sure you want to buy {selectedProduct?.quantity} of {selectedProduct?.name} for {selectedProduct?.price}?
+              Are you sure you want to buy {selectedProduct?.name} for {selectedProduct?.price}?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
