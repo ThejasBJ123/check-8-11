@@ -231,9 +231,9 @@ export default function CropDataPage() {
     
     return [
       { name: 'pH', value: latestTest.ph, fill: 'hsl(var(--chart-1))' },
-      { name: 'Nitrogen (kg/ha)', value: latestTest.nitrogen, fill: 'hsl(var(--chart-2))' },
-      { name: 'Phosphorus (kg/ha)', value: latestTest.phosphorus, fill: 'hsl(var(--chart-3))' },
-      { name: 'Potassium (kg/ha)', value: latestTest.potassium, fill: 'hsl(var(--chart-4))' },
+      { name: 'Nitrogen', value: latestTest.nitrogen, fill: 'hsl(var(--chart-2))' },
+      { name: 'Phosphorus', value: latestTest.phosphorus, fill: 'hsl(var(--chart-3))' },
+      { name: 'Potassium', value: latestTest.potassium, fill: 'hsl(var(--chart-4))' },
     ];
   }, [soilTests]);
 
