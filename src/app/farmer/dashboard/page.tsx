@@ -1,3 +1,4 @@
+
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Cloud, TrendingUp, Sun, Wind, Droplets, TestTube2, Lightbulb } from "lucide-react";
