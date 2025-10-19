@@ -18,7 +18,6 @@ type Farmer = {
   name: string;
   email: string;
   location: string;
-  crop: string;
 };
 
 type SortConfig = {
@@ -43,7 +42,6 @@ export default function FarmersPage() {
         name: f.name,
         email: f.email,
         location: f.location,
-        crop: f.crop || 'N/A',
       }));
       setFarmers(formattedFarmers);
     } catch (error) {
@@ -72,7 +70,6 @@ export default function FarmersPage() {
       email: formData.get('email') as string,
       password: password,
       location: formData.get('location') as string,
-      crop: formData.get('crop') as string,
     };
     
     try {
@@ -123,9 +120,9 @@ export default function FarmersPage() {
   }, [farmers, searchTerm, sortConfig]);
 
   const convertToCSV = (data: Farmer[]) => {
-    const headers = ['Farmer ID', 'Name', 'Email', 'Location', 'Primary Crop'];
+    const headers = ['Farmer ID', 'Name', 'Email', 'Location'];
     const rows = data.map(farmer => 
-      [farmer.id, `"${farmer.name}"`, farmer.email, `"${farmer.location}"`, `"${farmer.crop}"`].join(',')
+      [farmer.id, `"${farmer.name}"`, farmer.email, `"${farmer.location}"`].join(',')
     );
     return [headers.join(','), ...rows].join('\n');
   };
@@ -193,10 +190,6 @@ export default function FarmersPage() {
                         <Label htmlFor="location">Location</Label>
                         <Input id="location" name="location" required />
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="crop">Primary Crop</Label>
-                        <Input id="crop" name="crop" required />
-                    </div>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
@@ -247,12 +240,6 @@ export default function FarmersPage() {
                     <span className="ml-2">{getSortIcon('location')}</span>
                 </Button>
               </TableHead>
-              <TableHead>
-                <Button variant="ghost" onClick={() => requestSort('crop')} className="px-0">
-                    Primary Crop
-                    <span className="ml-2">{getSortIcon('crop')}</span>
-                </Button>
-              </TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -264,7 +251,6 @@ export default function FarmersPage() {
                   <TableCell><Skeleton className="h-5 w-32" /></TableCell>
                   <TableCell><Skeleton className="h-5 w-40" /></TableCell>
                   <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
                   <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                 </TableRow>
               ))
@@ -275,7 +261,6 @@ export default function FarmersPage() {
                   <TableCell>{farmer.name}</TableCell>
                   <TableCell>{farmer.email}</TableCell>
                   <TableCell>{farmer.location}</TableCell>
-                  <TableCell>{farmer.crop}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -294,7 +279,7 @@ export default function FarmersPage() {
               ))
             ) : (
                <TableRow>
-                <TableCell colSpan={6} className="text-center h-24">No farmers found.</TableCell>
+                <TableCell colSpan={5} className="text-center h-24">No farmers found.</TableCell>
               </TableRow>
             )}
           </TableBody>

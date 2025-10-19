@@ -85,7 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (farmers.some((f: any) => f.email === details.email)) {
         throw new Error('User with this email already exists.');
     }
-    farmers.push(details);
+    const { crop, ...farmerDetails } = details;
+    farmers.push(farmerDetails);
     localStorage.setItem('agri-farmers', JSON.stringify(farmers));
   };
 
