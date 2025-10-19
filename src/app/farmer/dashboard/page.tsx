@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import Image from 'next/image';
 import {
   LineChart,
   Line,
@@ -355,26 +356,37 @@ export default function FarmerDashboardPage() {
         <Card className="md:col-span-3">
           <CardHeader>
             <CardTitle>Recent Sale Listings</CardTitle>
-             <CardDescription>Your latest crops available for purchase.</CardDescription>
+            <CardDescription>Your latest crops available for purchase.</CardDescription>
           </CardHeader>
           <CardContent>
             {recentSales.length > 0 ? (
-                <Table>
-                  <TableBody>
-                    {recentSales.map(sale => (
-                      <TableRow key={sale.id}>
-                        <TableCell className="font-medium">{sale.crop}</TableCell>
-                        <TableCell>{sale.quantity}</TableCell>
-                        <TableCell>{sale.price}</TableCell>
-                        <TableCell>
-                           <Badge variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
-                            {sale.status}
-                           </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {recentSales.map(sale => (
+                  <Card key={sale.id} className="flex flex-col">
+                    <CardHeader className="p-0">
+                      <div className="relative h-40 w-full">
+                        <Image
+                          src={sale.imageUrl}
+                          alt={sale.crop}
+                          fill
+                          className="object-cover rounded-t-lg"
+                          data-ai-hint="crop photo"
+                        />
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-4 flex-grow">
+                      <h3 className="text-lg font-bold">{sale.crop}</h3>
+                      <p className="text-sm text-muted-foreground">{sale.quantity}</p>
+                      <p className="text-lg font-semibold mt-1">{sale.price}</p>
+                    </CardContent>
+                    <CardFooter className="p-4 pt-0">
+                      <Badge variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
+                        {sale.status}
+                      </Badge>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
             ) : (
                 <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
                   <Coins className="h-10 w-10 mb-2" />
