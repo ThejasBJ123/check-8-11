@@ -6,9 +6,9 @@ import { Home, Bot, ShoppingCart, ShoppingBag, BarChart3 } from 'lucide-react';
 const navItems: NavItem[] = [
   { href: '/farmer/dashboard', label: 'Home', icon: Home },
   { href: '/farmer/dashboard/ai-tools', label: 'AI Tools', icon: Bot },
-  { href: '#', label: 'Selling', icon: ShoppingCart },
-  { href: '#', label: 'Buying', icon: ShoppingBag },
-  { href: '#', label: 'Crop Data', icon: BarChart3 },
+  { href: '/farmer/dashboard/selling', label: 'Selling', icon: ShoppingCart },
+  { href: '/farmer/dashboard/buying', label: 'Buying', icon: ShoppingBag },
+  { href: '/farmer/dashboard/crop-data', label: 'Crop Data', icon: BarChart3 },
 ];
 
 export default function FarmerDashboardLayout({

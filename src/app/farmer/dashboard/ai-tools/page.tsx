@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,8 +12,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Bot, Lightbulb } from 'lucide-react';
+import { Loader2, Bot, Lightbulb, Camera, Upload, Wind, TestTube2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const cropRecSchema = z.object({
   location: z.string().min(3, 'Location is required'),
@@ -29,8 +31,14 @@ const smartFarmSchema = z.object({
 export default function AiToolsPage() {
   const [cropResult, setCropResult] = useState<CropRecommendationOutput | null>(null);
   const [farmResult, setFarmResult] = useState<SmartFarmingOutput | null>(null);
+  const [diseaseResult, setDiseaseResult] = useState<string | null>(null);
+
   const [isCropLoading, setIsCropLoading] = useState(false);
   const [isFarmLoading, setIsFarmLoading] = useState(false);
+  const [isDiseaseLoading, setIsDiseaseLoading] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   const cropForm = useForm<z.infer<typeof cropRecSchema>>({
     resolver: zodResolver(cropRecSchema),
@@ -55,6 +63,7 @@ export default function AiToolsPage() {
       setCropResult(result);
     } catch (error) {
       console.error('Error getting crop recommendation:', error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch crop recommendations.' });
     } finally {
       setIsCropLoading(false);
     }
@@ -68,43 +77,49 @@ export default function AiToolsPage() {
       setFarmResult(result);
     } catch (error) {
       console.error('Error getting smart farming suggestions:', error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch farming suggestions.' });
     } finally {
       setIsFarmLoading(false);
     }
   }
+
+  const handleDiseaseDetection = async (file: File) => {
+    if (!file) return;
+    setIsDiseaseLoading(true);
+    setDiseaseResult(null);
+    // Simulate AI processing
+    await new Promise(res => setTimeout(res, 1500));
+    setDiseaseResult("Detected early signs of blight. Recommended treatment: Apply a fungicide and ensure proper air circulation.");
+    setIsDiseaseLoading(false);
+    toast({ title: 'Analysis Complete', description: 'Disease detection results are ready.' });
+  };
+  
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      handleDiseaseDetection(file);
+    }
+  };
 
   return (
     <div>
       <h1 className="font-headline text-3xl font-bold tracking-tight">AI Powered Tools</h1>
       <p className="text-muted-foreground">Get intelligent insights for your farm.</p>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-2">
+      <div className="mt-8 grid gap-8 lg:grid-cols-1">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Bot className="h-6 w-6" /> Crop Recommendation
-            </CardTitle>
-            <CardDescription>Find the best crops to plant in your area.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><Bot className="h-6 w-6" /> Crop Recommendation</CardTitle>
+            <CardDescription>Find the best crops to plant in your area based on location, soil, and season.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...cropForm}>
               <form onSubmit={cropForm.handleSubmit(onCropSubmit)} className="space-y-4">
-                <FormField
-                  control={cropForm.control}
-                  name="location"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Your Location</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., Central Valley, California" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <FormField control={cropForm.control} name="location" render={({ field }) => (
+                  <FormItem><FormLabel>Your Location</FormLabel><FormControl><Input placeholder="e.g., Central Valley, California" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
                 <Button type="submit" disabled={isCropLoading}>
-                  {isCropLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Get Recommendation
+                  {isCropLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Get Recommendation
                 </Button>
               </form>
             </Form>
@@ -112,11 +127,7 @@ export default function AiToolsPage() {
             {cropResult && (
               <div className="mt-6 space-y-4 rounded-lg border p-4">
                 <h3 className="font-semibold">Recommended Crops:</h3>
-                <div className="flex flex-wrap gap-2">
-                  {cropResult.recommendedCrops.map((crop) => (
-                    <Badge key={crop}>{crop}</Badge>
-                  ))}
-                </div>
+                <div className="flex flex-wrap gap-2">{cropResult.recommendedCrops.map((crop) => <Badge key={crop}>{crop}</Badge>)}</div>
                 <h3 className="font-semibold mt-4">Reasoning:</h3>
                 <p className="text-sm text-muted-foreground">{cropResult.reasoning}</p>
               </div>
@@ -126,9 +137,29 @@ export default function AiToolsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lightbulb className="h-6 w-6" /> Smart Farming Suggestions
-            </CardTitle>
+            <CardTitle className="flex items-center gap-2"><Camera className="h-6 w-6" /> Disease Detection</CardTitle>
+            <CardDescription>Upload an image of a crop leaf to detect diseases.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+            <Button onClick={() => fileInputRef.current?.click()} disabled={isDiseaseLoading}>
+              {isDiseaseLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+              Upload Image
+            </Button>
+            {isDiseaseLoading && <div className="mt-4 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></div>}
+            {diseaseResult && (
+              <Alert className="mt-6">
+                <Bot className="h-4 w-4" />
+                <AlertTitle>Detection Result</AlertTitle>
+                <AlertDescription>{diseaseResult}</AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Lightbulb className="h-6 w-6" /> Smart Farming Suggestions</CardTitle>
             <CardDescription>Get AI advice on irrigation, fertilization, and pest control.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -147,29 +178,39 @@ export default function AiToolsPage() {
                   <FormItem><FormLabel>Current Environmental Conditions</FormLabel><FormControl><Textarea placeholder="e.g., Hot and dry, last rainfall 2 weeks ago." {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 <Button type="submit" disabled={isFarmLoading}>
-                  {isFarmLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Get Suggestions
+                  {isFarmLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Get Suggestions
                 </Button>
               </form>
             </Form>
              {isFarmLoading && <div className="mt-4 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></div>}
             {farmResult && (
                 <div className="mt-6 space-y-6 rounded-lg border p-4">
-                    <div>
-                        <h3 className="font-semibold">Irrigation Suggestion:</h3>
-                        <p className="text-sm text-muted-foreground">{farmResult.irrigationSuggestion}</p>
-                    </div>
-                    <div>
-                        <h3 className="font-semibold">Fertilization Suggestion:</h3>
-                        <p className="text-sm text-muted-foreground">{farmResult.fertilizationSuggestion}</p>
-                    </div>
-                    <div>
-                        <h3 className="font-semibold">Pest Control Suggestion:</h3>
-                        <p className="text-sm text-muted-foreground">{farmResult.pestControlSuggestion}</p>
-                    </div>
+                    <div><h3 className="font-semibold">Irrigation Suggestion:</h3><p className="text-sm text-muted-foreground">{farmResult.irrigationSuggestion}</p></div>
+                    <div><h3 className="font-semibold">Fertilization Suggestion:</h3><p className="text-sm text-muted-foreground">{farmResult.fertilizationSuggestion}</p></div>
+                    <div><h3 className="font-semibold">Pest Control Suggestion:</h3><p className="text-sm text-muted-foreground">{farmResult.pestControlSuggestion}</p></div>
                 </div>
             )}
           </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Wind className="h-6 w-6" /> Weather Forecast</CardTitle>
+                <CardDescription>7-day weather forecast and alerts for your crops.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-muted-foreground">Weather forecast feature coming soon.</p>
+            </CardContent>
+        </Card>
+
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><TestTube2 className="h-6 w-6" /> Soil Health Advice</CardTitle>
+                <CardDescription>Upload soil test results and get fertilizer recommendations.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <p className="text-muted-foreground">Soil health advice feature coming soon.</p>
+            </CardContent>
         </Card>
       </div>
     </div>

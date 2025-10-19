@@ -1,16 +1,29 @@
+'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Bot, Cloud, TrendingUp, Sun, Wind, Droplets } from "lucide-react";
+import { Bot, Cloud, TrendingUp, Sun, Wind, Droplets, TestTube2 } from "lucide-react";
 import Link from "next/link";
+import { Button } from '@/components/ui/button';
+import { Camera } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 const overviewCards = [
-  { title: "AI Tools", description: "Get crop & farming suggestions", icon: Bot, href: "/farmer/dashboard/ai-tools" },
-  { title: "Market Prices", description: "Check live crop prices", icon: TrendingUp, href: "#" },
-  { title: "My Crops", description: "Manage your crop data", icon: Cloud, href: "#" },
+  { title: "AI Suggestions", description: "Get crop & farming suggestions", icon: Bot, href: "/farmer/dashboard/ai-tools" },
+  { title: "Market Prices", description: "Check live crop prices", icon: TrendingUp, href: "/farmer/dashboard/buying" },
+  { title: "Soil Test Results", description: "View your latest soil analysis", icon: TestTube2, href: "/farmer/dashboard/crop-data" },
 ];
 
 export default function FarmerDashboardPage() {
+  const { toast } = useToast();
+
+  const handleCameraClick = () => {
+    toast({
+      title: "Feature not available",
+      description: "Crop disease detection via camera is coming soon!",
+    });
+  };
+
   return (
-    <div>
+    <div className="relative">
       <h1 className="font-headline text-3xl font-bold tracking-tight">
         Farmer Dashboard
       </h1>
@@ -32,13 +45,13 @@ export default function FarmerDashboardPage() {
         ))}
       </div>
       
-      <div className="mt-8">
+      <div className="mt-8 grid gap-8 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Today&apos;s Weather Forecast</CardTitle>
             <CardDescription>Weather for your location</CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="flex items-center gap-4">
                 <Sun className="h-8 w-8 text-yellow-500" />
                 <div>
@@ -62,7 +75,33 @@ export default function FarmerDashboardPage() {
               </div>
           </CardContent>
         </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle>Current Crop Status</CardTitle>
+                <CardDescription>Your primary crop progress</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="flex justify-between items-center">
+                    <div>
+                        <p className="font-bold text-lg">Tomatoes</p>
+                        <p className="text-muted-foreground">Vegetative Stage</p>
+                    </div>
+                    <Button asChild>
+                        <Link href="/farmer/dashboard/crop-data">View Details</Link>
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
       </div>
+
+       <Button
+        onClick={handleCameraClick}
+        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg"
+        size="icon"
+      >
+        <Camera className="h-8 w-8" />
+        <span className="sr-only">Detect Disease</span>
+      </Button>
     </div>
   );
 }
