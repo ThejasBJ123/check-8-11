@@ -43,3 +43,41 @@ export const SoilHealthAdviceOutputSchema = z.object({
   analysis: z.string().describe('A brief analysis of the provided soil data and why the recommendation is suitable for the target crop.'),
 });
 export type SoilHealthAdviceOutput = z.infer<typeof SoilHealthAdviceOutputSchema>;
+
+// Schema for Weather Forecast
+export const WeatherConditionEnum = z.enum([
+  'Sunny',
+  'Cloudy',
+  'PartlyCloudy',
+  'Rainy',
+  'Stormy',
+  'Windy',
+  'Snowy',
+]);
+export type WeatherCondition = z.infer<typeof WeatherConditionEnum>;
+
+export const WeatherForecastInputSchema = z.object({
+  location: z.string().describe('The location to get the weather forecast for.'),
+});
+export type WeatherForecastInput = z.infer<typeof WeatherForecastInputSchema>;
+
+export const WeatherForecastOutputSchema = z.object({
+  current: z.object({
+    temperature: z.number().describe('The current temperature in Celsius.'),
+    condition: WeatherConditionEnum.describe('The current weather condition.'),
+    precipitation: z.number().describe('The current precipitation percentage.'),
+    humidity: z.number().describe('The current humidity percentage.'),
+    windSpeed: z.number().describe('The current wind speed in km/h.'),
+  }),
+  hourly: z.array(z.object({
+    time: z.string().describe('The time for the forecast (e.g., "3 am", "12 pm").'),
+    temperature: z.number().describe('The temperature at that time in Celsius.'),
+  })).describe('An array of 8 temperature points for the next 24 hours (every 3 hours).'),
+  weekly: z.array(z.object({
+    day: z.string().describe('The day of the week (e.g., "Mon", "Tue").'),
+    high: z.number().describe('The high temperature for the day in Celsius.'),
+    low: z.number().describe('The low temperature for the day in Celsius.'),
+    condition: WeatherConditionEnum.describe('The weather condition for the day.'),
+  })).describe('A 7-day forecast for the week ahead.'),
+});
+export type WeatherForecastOutput = z.infer<typeof WeatherForecastOutputSchema>;

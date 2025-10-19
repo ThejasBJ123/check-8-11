@@ -1,12 +1,12 @@
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, CloudDrizzle, CloudLightning, SunDim } from "lucide-react";
+import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, CloudDrizzle, CloudLightning, SunDim, Snowflake } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
 import { Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from "@/hooks/useAuth";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,10 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
+import { weatherForecast } from "@/ai/flows/weather-forecast-flow";
+import type { WeatherForecastOutput, WeatherCondition } from "@/ai/schemas";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 type Sale = {
   id: string;
@@ -50,28 +54,23 @@ const trendingCrops = [
     { name: 'Onions', price: '₹3,200/quintal', change: '+5.0%', status: 'up' },
 ];
 
-const hourlyTempData = [
-  { time: '12 am', temp: 22 }, { time: '3 am', temp: 22 },
-  { time: '6 am', temp: 22 }, { time: '9 am', temp: 23 },
-  { time: '12 pm', temp: 26 }, { time: '3 pm', temp: 26 },
-  { time: '6 pm', temp: 25 }, { time: '9 pm', temp: 23 },
-];
-
-const weeklyForecast = [
-  { day: 'Sun', icon: CloudLightning, high: 28, low: 22 },
-  { day: 'Mon', icon: CloudRain, high: 26, low: 21 },
-  { day: 'Tue', icon: CloudLightning, high: 26, low: 22 },
-  { day: 'Wed', icon: CloudLightning, high: 25, low: 21 },
-  { day: 'Thu', icon: CloudRain, high: 26, low: 21 },
-  { day: 'Fri', icon: Cloudy, high: 26, low: 21 },
-  { day: 'Sat', icon: CloudSun, high: 26, low: 21 },
-];
+const weatherIconMap: Record<WeatherCondition, React.ElementType> = {
+    Sunny: Sun,
+    Cloudy: Cloudy,
+    PartlyCloudy: CloudSun,
+    Rainy: CloudRain,
+    Stormy: CloudLightning,
+    Windy: Wind,
+    Snowy: Snowflake,
+};
 
 export default function FarmerDashboardPage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [recentSales, setRecentSales] = useState<Sale[]>([]);
   const [recentTests, setRecentTests] = useState<SoilTest[]>([]);
+  const [weatherData, setWeatherData] = useState<WeatherForecastOutput | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(true);
 
   useEffect(() => {
     if (!user) return;
@@ -87,7 +86,26 @@ export default function FarmerDashboardPage() {
     } catch (error) {
       console.error("Failed to load dashboard data from localStorage", error);
     }
-  }, [user]);
+    
+    const fetchWeather = async () => {
+        if (!user.location) {
+            setWeatherLoading(false);
+            return;
+        }
+        setWeatherLoading(true);
+        try {
+            const data = await weatherForecast({ location: user.location });
+            setWeatherData(data);
+        } catch (error) {
+            console.error("Failed to fetch weather data", error);
+            toast({ title: "Weather Error", description: "Could not fetch weather data.", variant: "destructive"});
+        } finally {
+            setWeatherLoading(false);
+        }
+    };
+    fetchWeather();
+
+  }, [user, toast]);
 
   const handleCameraClick = () => {
     toast({
@@ -95,6 +113,12 @@ export default function FarmerDashboardPage() {
       description: "Crop disease detection via camera is coming soon!",
     });
   };
+  
+  const CurrentWeatherIcon = weatherData ? weatherIconMap[weatherData.current.condition] : Cloudy;
+  const weeklyForecast = weatherData?.weekly.map(day => ({
+      ...day,
+      icon: weatherIconMap[day.condition],
+  })) || [];
 
   return (
     <div className="relative">
@@ -131,61 +155,83 @@ export default function FarmerDashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col sm:flex-row gap-8">
-              <div className="flex items-center gap-4">
-                <Cloudy className="h-16 w-16 text-muted-foreground" />
-                <div>
-                  <p className="text-6xl font-bold">22°C</p>
-                  <p className="text-muted-foreground">Cloudy</p>
+            {weatherLoading ? (
+                 <div className="flex flex-col gap-8">
+                    <div className="flex items-center gap-4">
+                        <Skeleton className="h-16 w-16 rounded-full" />
+                        <div className="space-y-2">
+                            <Skeleton className="h-12 w-24" />
+                            <Skeleton className="h-6 w-20" />
+                        </div>
+                    </div>
+                    <Skeleton className="h-[200px] w-full" />
+                    <div className="grid grid-cols-7 gap-2">
+                        {Array.from({length: 7}).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
+                    </div>
+                 </div>
+            ) : weatherData ? (
+                <>
+                    <div className="flex flex-col sm:flex-row gap-8">
+                        <div className="flex items-center gap-4">
+                            <CurrentWeatherIcon className="h-16 w-16 text-muted-foreground" />
+                            <div>
+                            <p className="text-6xl font-bold">{weatherData.current.temperature}°C</p>
+                            <p className="text-muted-foreground">{weatherData.current.condition}</p>
+                            </div>
+                        </div>
+                        <div className="text-sm space-y-1 text-muted-foreground">
+                            <p>Precipitation: {weatherData.current.precipitation}%</p>
+                            <p>Humidity: {weatherData.current.humidity}%</p>
+                            <p>Wind: {weatherData.current.windSpeed} km/h</p>
+                        </div>
+                    </div>
+
+                    <Tabs defaultValue="temperature" className="mt-6">
+                        <TabsList>
+                            <TabsTrigger value="temperature">Temperature</TabsTrigger>
+                            <TabsTrigger value="precipitation">Precipitation</TabsTrigger>
+                            <TabsTrigger value="wind">Wind</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="temperature">
+                            <div className="h-[200px] w-full">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={weatherData.hourly} margin={{ top: 20, right: 30, left: -10, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                        <XAxis dataKey="time" axisLine={false} tickLine={false} dy={10}/>
+                                        <YAxis domain={['dataMin - 2', 'dataMax + 2']} hide/>
+                                        <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
+                                        <Line type="monotone" dataKey="temperature" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name="Temp" />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </TabsContent>
+                        <TabsContent value="precipitation">
+                            <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                                Precipitation data is not available.
+                            </div>
+                        </TabsContent>
+                        <TabsContent value="wind">
+                            <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                                Wind data is not available.
+                            </div>
+                        </TabsContent>
+                    </Tabs>
+
+                    <div className="mt-6 grid grid-cols-4 md:grid-cols-7 gap-2 text-center">
+                        {weeklyForecast.map((day) => (
+                            <div key={day.day} className="flex flex-col items-center p-2 rounded-md hover:bg-muted">
+                                <p className="font-semibold">{day.day}</p>
+                                <day.icon className="h-8 w-8 my-2 text-muted-foreground" />
+                                <p className="text-sm">{day.high}° {day.low}°</p>
+                            </div>
+                        ))}
+                    </div>
+                 </>
+            ) : (
+                <div className="h-full flex items-center justify-center text-muted-foreground">
+                    Could not load weather data. Please ensure your location is set in your profile.
                 </div>
-              </div>
-              <div className="text-sm space-y-1 text-muted-foreground">
-                  <p>Precipitation: 10%</p>
-                  <p>Humidity: 95%</p>
-                  <p>Wind: 10 km/h</p>
-              </div>
-            </div>
-
-            <Tabs defaultValue="temperature" className="mt-6">
-                <TabsList>
-                    <TabsTrigger value="temperature">Temperature</TabsTrigger>
-                    <TabsTrigger value="precipitation">Precipitation</TabsTrigger>
-                    <TabsTrigger value="wind">Wind</TabsTrigger>
-                </TabsList>
-                <TabsContent value="temperature">
-                    <div className="h-[200px] w-full">
-                         <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={hourlyTempData} margin={{ top: 20, right: 30, left: -10, bottom: 0 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                <XAxis dataKey="time" axisLine={false} tickLine={false} dy={10}/>
-                                <YAxis domain={['dataMin - 2', 'dataMax + 2']} hide/>
-                                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
-                                <Line type="monotone" dataKey="temp" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </TabsContent>
-                 <TabsContent value="precipitation">
-                    <div className="h-[200px] flex items-center justify-center text-muted-foreground">
-                        Precipitation data is not available.
-                    </div>
-                </TabsContent>
-                 <TabsContent value="wind">
-                     <div className="h-[200px] flex items-center justify-center text-muted-foreground">
-                        Wind data is not available.
-                    </div>
-                </TabsContent>
-            </Tabs>
-
-            <div className="mt-6 grid grid-cols-4 md:grid-cols-7 gap-2 text-center">
-                {weeklyForecast.map((day) => (
-                    <div key={day.day} className="flex flex-col items-center p-2 rounded-md hover:bg-muted">
-                        <p className="font-semibold">{day.day}</p>
-                        <day.icon className="h-8 w-8 my-2 text-muted-foreground" />
-                        <p className="text-sm">{day.high}° {day.low}°</p>
-                    </div>
-                ))}
-            </div>
+            )}
           </CardContent>
         </Card>
 
