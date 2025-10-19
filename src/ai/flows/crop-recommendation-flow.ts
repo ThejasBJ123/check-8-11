@@ -38,6 +38,6 @@ Provide the output in the format specified.
       },
     });
 
-    return llmResponse.output()!;
+    return llmResponse.output!;
   }
 );
