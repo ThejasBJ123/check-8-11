@@ -389,9 +389,9 @@ export default function CropDataPage() {
                 <div className="relative h-60 w-full">
                     <Image src={selectedCrop.imageUrl} alt={selectedCrop.name} fill className="rounded-md object-cover" data-ai-hint="crop photo" />
                 </div>
-                <p><strong>Planting Date:</strong> {selectedCrop.plantingDate}</p>
-                <p><strong>Growth Stage:</strong> <Badge variant="outline">{selectedCrop.growthStage}</Badge></p>
-                <p><strong>Disease History:</strong> {selectedCrop.diseaseHistory}</p>
+                <div><strong>Planting Date:</strong> {selectedCrop.plantingDate}</div>
+                <div><strong>Growth Stage:</strong> <Badge variant="outline">{selectedCrop.growthStage}</Badge></div>
+                <div><strong>Disease History:</strong> {selectedCrop.diseaseHistory}</div>
             </div>
           )}
            <DialogFooter>
