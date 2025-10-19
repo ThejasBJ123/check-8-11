@@ -1,32 +1,217 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, MoreHorizontal, PlusCircle } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Download,
+  MoreHorizontal,
+  PlusCircle,
+  Image as ImageIcon,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
-const sales = [
-  { id: 'SALE001', crop: 'Tomatoes', quantity: '50kg', price: '₹5000', status: 'Available' },
-  { id: 'SALE002', crop: 'Potatoes', quantity: '100kg', price: '₹8000', status: 'Sold' },
-  { id: 'SALE003', crop: 'Onions', quantity: '75kg', price: '₹6000', status: 'Available' },
+type Sale = {
+  id: string;
+  crop: string;
+  quantity: string;
+  price: string;
+  status: 'Available' | 'Sold';
+  imageUrl: string;
+};
+
+const initialSales: Sale[] = [
+  {
+    id: 'SALE001',
+    crop: 'Tomatoes',
+    quantity: '50kg',
+    price: '₹5000',
+    status: 'Available',
+    imageUrl: 'https://picsum.photos/seed/tomatoes/40/40',
+  },
+  {
+    id: 'SALE002',
+    crop: 'Potatoes',
+    quantity: '100kg',
+    price: '₹8000',
+    status: 'Sold',
+    imageUrl: 'https://picsum.photos/seed/potatoes/40/40',
+  },
+  {
+    id: 'SALE003',
+    crop: 'Onions',
+    quantity: '75kg',
+    price: '₹6000',
+    status: 'Available',
+    imageUrl: 'https://picsum.photos/seed/onions/40/40',
+  },
 ];
 
 export default function SellingPage() {
+  const [sales, setSales] = useState<Sale[]>(initialSales);
+  const [isAddOpen, setAddOpen] = useState(false);
+  const [isEditOpen, setEditOpen] = useState(false);
+  const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
+  const { toast } = useToast();
+
+  const handleAddOrEditSale = (
+    event: React.FormEvent<HTMLFormElement>,
+    saleId?: string
+  ) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const saleData = {
+      crop: formData.get('cropName') as string,
+      quantity: formData.get('quantity') as string,
+      price: formData.get('price') as string,
+      status: (formData.get('status') as Sale['status']) || 'Available',
+      imageUrl:
+        (formData.get('imageUrl') as string) ||
+        `https://picsum.photos/seed/${(
+          formData.get('cropName') as string
+        ).toLowerCase()}/40/40`,
+    };
+
+    if (saleId) {
+      // Editing
+      setSales(
+        sales.map((s) => (s.id === saleId ? { ...s, ...saleData } : s))
+      );
+      toast({
+        title: 'Listing Updated',
+        description: `Your ${saleData.crop} listing has been updated.`,
+      });
+      setEditOpen(false);
+    } else {
+      // Adding
+      const newSale: Sale = {
+        id: `SALE${String(sales.length + 1).padStart(3, '0')}`,
+        ...saleData,
+      };
+      setSales([...sales, newSale]);
+      toast({
+        title: 'Listing Added',
+        description: `${newSale.crop} has been listed for sale.`,
+      });
+      setAddOpen(false);
+    }
+  };
+
+  const handleEditClick = (sale: Sale) => {
+    setSelectedSale(sale);
+    setEditOpen(true);
+  };
+
+  const handleDeleteClick = (saleId: string) => {
+    setSales(sales.filter((s) => s.id !== saleId));
+    toast({
+      title: 'Listing Deleted',
+      description: 'The sale listing has been removed.',
+      variant: 'destructive',
+    });
+  };
+  
+  const handleDownload = () => {
+    toast({
+        title: 'Preparing Download',
+        description: 'Your sales history will be downloaded shortly.',
+    })
+  }
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="font-headline text-3xl font-bold tracking-tight">Selling</h1>
-          <p className="text-muted-foreground">List and manage your crops for sale.</p>
+          <h1 className="font-headline text-3xl font-bold tracking-tight">
+            Selling
+          </h1>
+          <p className="text-muted-foreground">
+            List and manage your crops for sale.
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add New Listing
-          </Button>
-           <Button variant="outline">
+          <Dialog open={isAddOpen} onOpenChange={setAddOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add New Listing
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create a New Sale Listing</DialogTitle>
+                <DialogDescription>
+                  Fill in the details of the crop you want to sell.
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleAddOrEditSale}>
+                <div className="grid gap-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="cropName">Crop Name</Label>
+                    <Input id="cropName" name="cropName" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="quantity">Quantity (e.g., 50kg)</Label>
+                    <Input id="quantity" name="quantity" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="price">Price (e.g., ₹5000)</Label>
+                    <Input id="price" name="price" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="imageUrl">Image URL (Optional)</Label>
+                    <Input
+                      id="imageUrl"
+                      name="imageUrl"
+                      placeholder="https://example.com/image.jpg"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <Button type="submit">Create Listing</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          <Button variant="outline" onClick={handleDownload}>
             <Download className="mr-2 h-4 w-4" />
             Download History
           </Button>
@@ -37,7 +222,7 @@ export default function SellingPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Crop Name</TableHead>
+              <TableHead>Crop</TableHead>
               <TableHead>Quantity</TableHead>
               <TableHead>Price</TableHead>
               <TableHead>Status</TableHead>
@@ -47,11 +232,21 @@ export default function SellingPage() {
           <TableBody>
             {sales.map((sale) => (
               <TableRow key={sale.id}>
-                <TableCell>{sale.crop}</TableCell>
+                <TableCell className="flex items-center gap-4">
+                  <Avatar>
+                    <AvatarImage src={sale.imageUrl} alt={sale.crop} data-ai-hint="crop photo" />
+                    <AvatarFallback>
+                      <ImageIcon />
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="font-medium">{sale.crop}</span>
+                </TableCell>
                 <TableCell>{sale.quantity}</TableCell>
                 <TableCell>{sale.price}</TableCell>
                 <TableCell>
-                  <Badge variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
+                  <Badge
+                    variant={sale.status === 'Sold' ? 'secondary' : 'default'}
+                  >
                     {sale.status}
                   </Badge>
                 </TableCell>
@@ -63,8 +258,15 @@ export default function SellingPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleEditClick(sale)}>
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() => handleDeleteClick(sale.id)}
+                      >
+                        Delete
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -73,6 +275,56 @@ export default function SellingPage() {
           </TableBody>
         </Table>
       </div>
+      
+      {/* Edit Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setEditOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Edit Sale Listing</DialogTitle>
+                <DialogDescription>
+                  Update the details for your crop listing.
+                </DialogDescription>
+              </DialogHeader>
+             {selectedSale && <form onSubmit={(e) => handleAddOrEditSale(e, selectedSale.id)}>
+                <div className="grid gap-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-cropName">Crop Name</Label>
+                    <Input id="edit-cropName" name="cropName" defaultValue={selectedSale.crop} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-quantity">Quantity</Label>
+                    <Input id="edit-quantity" name="quantity" defaultValue={selectedSale.quantity} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-price">Price</Label>
+                    <Input id="edit-price" name="price" defaultValue={selectedSale.price} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-status">Status</Label>
+                    <Select name="status" defaultValue={selectedSale.status}>
+                      <SelectTrigger id="edit-status">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Available">Available</SelectItem>
+                        <SelectItem value="Sold">Sold</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-imageUrl">Image URL</Label>
+                    <Input id="edit-imageUrl" name="imageUrl" defaultValue={selectedSale.imageUrl} />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <Button type="submit">Save Changes</Button>
+                </DialogFooter>
+              </form>}
+            </DialogContent>
+          </Dialog>
     </div>
   );
 }
