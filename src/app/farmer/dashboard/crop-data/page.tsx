@@ -63,8 +63,10 @@ type Crop = {
 type SoilTest = {
   id: string;
   date: string;
-  ph: string;
-  nitrogen: string;
+  ph: number;
+  nitrogen: number;
+  phosphorus: number;
+  potassium: number;
 };
 
 const initialCrops: Crop[] = [
@@ -95,7 +97,7 @@ const initialCrops: Crop[] = [
 ];
 
 const initialSoilTests: SoilTest[] = [
-  { id: 'SOIL01', date: '2023-09-20', ph: '6.5', nitrogen: 'High' },
+  { id: 'SOIL01', date: '2023-09-20', ph: 6.5, nitrogen: 120, phosphorus: 50, potassium: 100 },
 ];
 
 export default function CropDataPage() {
@@ -149,8 +151,10 @@ export default function CropDataPage() {
     const newTest: SoilTest = {
       id: `SOIL${String(soilTests.length + 1).padStart(2, '0')}`,
       date: formData.get('testDate') as string,
-      ph: formData.get('phLevel') as string,
-      nitrogen: formData.get('nitrogenLevel') as string,
+      ph: parseFloat(formData.get('phLevel') as string),
+      nitrogen: parseInt(formData.get('nitrogenLevel') as string, 10),
+      phosphorus: parseInt(formData.get('phosphorusLevel') as string, 10),
+      potassium: parseInt(formData.get('potassiumLevel') as string, 10),
     };
     setSoilTests([...soilTests, newTest]);
     toast({ title: 'Soil Test Uploaded', description: `Test ID ${newTest.id} has been added.` });
@@ -196,6 +200,18 @@ export default function CropDataPage() {
 
     return Object.entries(stageCounts).map(([name, count]) => ({ name, count }));
   }, [crops]);
+
+  const latestSoilTestData = useMemo(() => {
+    if (soilTests.length === 0) return [];
+    const latestTest = soilTests.reduce((latest, current) => new Date(current.date) > new Date(latest.date) ? current : latest);
+    
+    return [
+      { name: 'pH', value: latestTest.ph, fill: 'hsl(var(--chart-1))' },
+      { name: 'Nitrogen (kg/ha)', value: latestTest.nitrogen, fill: 'hsl(var(--chart-2))' },
+      { name: 'Phosphorus (kg/ha)', value: latestTest.phosphorus, fill: 'hsl(var(--chart-3))' },
+      { name: 'Potassium (kg/ha)', value: latestTest.potassium, fill: 'hsl(var(--chart-4))' },
+    ];
+  }, [soilTests]);
 
   return (
     <div>
@@ -262,7 +278,44 @@ export default function CropDataPage() {
         </div>
       </div>
 
-      <Card className="mb-8">
+      <div className="grid gap-8 lg:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle>Growth Stage Distribution</CardTitle></CardHeader>
+          <CardContent>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={growthStageData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis allowDecimals={false} />
+                  <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
+                  <Legend />
+                  <Bar dataKey="count" fill="hsl(var(--primary))" name="Number of Crops" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+         <Card>
+          <CardHeader><CardTitle>Latest Soil Nutrient Analysis</CardTitle></CardHeader>
+          <CardContent>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={latestSoilTestData} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis type="number" />
+                  <YAxis type="category" dataKey="name" width={120} />
+                  <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} cursor={{fill: 'hsl(var(--muted))'}} />
+                  <Bar dataKey="value" name="Value" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="my-8">
         <CardHeader>
           <CardTitle>My Crops</CardTitle>
         </CardHeader>
@@ -314,24 +367,6 @@ export default function CropDataPage() {
         </CardContent>
       </Card>
       
-      <Card className="mb-8">
-        <CardHeader><CardTitle>Growth Stage Distribution</CardTitle></CardHeader>
-        <CardContent>
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={growthStageData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
-                <Legend />
-                <Bar dataKey="count" fill="hsl(var(--primary))" name="Number of Crops" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
-
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Soil Test History</CardTitle>
@@ -355,8 +390,16 @@ export default function CropDataPage() {
                     <Input id="phLevel" name="phLevel" type="number" step="0.1" className="col-span-3" required />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="nitrogenLevel" className="text-right">Nitrogen</Label>
-                    <Input id="nitrogenLevel" name="nitrogenLevel" placeholder="e.g., High, Medium, Low" className="col-span-3" required />
+                    <Label htmlFor="nitrogenLevel" className="text-right">Nitrogen (kg/ha)</Label>
+                    <Input id="nitrogenLevel" name="nitrogenLevel" type="number" className="col-span-3" required />
+                  </div>
+                   <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="phosphorusLevel" className="text-right">Phosphorus (kg/ha)</Label>
+                    <Input id="phosphorusLevel" name="phosphorusLevel" type="number" className="col-span-3" required />
+                  </div>
+                   <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="potassiumLevel" className="text-right">Potassium (kg/ha)</Label>
+                    <Input id="potassiumLevel" name="potassiumLevel" type="number" className="col-span-3" required />
                   </div>
                 </div>
                 <DialogFooter>
@@ -376,6 +419,8 @@ export default function CropDataPage() {
                   <TableHead>Test Date</TableHead>
                   <TableHead>pH Level</TableHead>
                   <TableHead>Nitrogen</TableHead>
+                  <TableHead>Phosphorus</TableHead>
+                  <TableHead>Potassium</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -385,7 +430,9 @@ export default function CropDataPage() {
                     <TableCell>{test.id}</TableCell>
                     <TableCell>{test.date}</TableCell>
                     <TableCell>{test.ph}</TableCell>
-                    <TableCell><Badge>{test.nitrogen}</Badge></TableCell>
+                    <TableCell>{test.nitrogen} kg/ha</TableCell>
+                    <TableCell>{test.phosphorus} kg/ha</TableCell>
+                    <TableCell>{test.potassium} kg/ha</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -480,7 +527,9 @@ export default function CropDataPage() {
                 <div><strong>Test ID:</strong> {selectedTest.id}</div>
                 <div><strong>Test Date:</strong> {selectedTest.date}</div>
                 <div><strong>pH Level:</strong> {selectedTest.ph}</div>
-                <div><strong>Nitrogen Level:</strong> <Badge>{selectedTest.nitrogen}</Badge></div>
+                <div><strong>Nitrogen Level:</strong> <Badge>{selectedTest.nitrogen} kg/ha</Badge></div>
+                <div><strong>Phosphorus Level:</strong> <Badge>{selectedTest.phosphorus} kg/ha</Badge></div>
+                <div><strong>Potassium Level:</strong> <Badge>{selectedTest.potassium} kg/ha</Badge></div>
             </div>
           )}
            <DialogFooter>
