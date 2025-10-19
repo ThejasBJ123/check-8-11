@@ -220,52 +220,53 @@ export default function SellingPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {sales.map((sale) => (
-          <Card key={sale.id} className="flex flex-col">
-            <CardHeader className="p-0">
-                <div className="relative h-48 w-full">
-                    <Image 
-                        src={sale.imageUrl.startsWith("https://") ? sale.imageUrl : "https://picsum.photos/seed/placeholder/400/300"} 
-                        alt={sale.crop} 
-                        fill 
-                        className="object-cover rounded-t-lg"
-                        data-ai-hint="crop photo"
-                    />
-                     <Badge className="absolute top-2 right-2" variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
-                        {sale.status}
-                    </Badge>
-                </div>
-            </CardHeader>
-            <CardContent className="p-4 flex-grow">
-              <h3 className="text-lg font-bold">{sale.crop}</h3>
-              <p className="text-muted-foreground">{sale.quantity}</p>
-              <p className="text-xl font-semibold mt-2">{sale.price}</p>
-            </CardContent>
-            <CardFooter className="p-4 pt-0">
-                <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full">
-                        <MoreHorizontal className="mr-2 h-4 w-4" />
-                        Manage
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuItem onClick={() => handleEditClick(sale)}>
-                    Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                    className="text-destructive"
-                    onClick={() => handleDeleteClick(sale.id)}
-                    >
-                    Delete
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-                </DropdownMenu>
-            </CardFooter>
-          </Card>
-        ))}
-         {sales.length === 0 && (
-            <div className="sm:col-span-2 md:col-span-3 lg:col-span-4 text-center text-muted-foreground py-24">
+        {sales.length > 0 ? (
+            sales.map((sale) => (
+            <Card key={sale.id} className="flex flex-col">
+                <CardHeader className="p-0">
+                    <div className="relative h-48 w-full">
+                        <Image 
+                            src={sale.imageUrl} 
+                            alt={sale.crop} 
+                            fill 
+                            className="object-cover rounded-t-lg"
+                            data-ai-hint="crop photo"
+                        />
+                        <Badge className="absolute top-2 right-2" variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
+                            {sale.status}
+                        </Badge>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-4 flex-grow">
+                <h3 className="text-lg font-bold">{sale.crop}</h3>
+                <p className="text-muted-foreground">{sale.quantity}</p>
+                <p className="text-xl font-semibold mt-2">{sale.price}</p>
+                </CardContent>
+                <CardFooter className="p-4 pt-0">
+                    <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full">
+                            <MoreHorizontal className="mr-2 h-4 w-4" />
+                            Manage
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuItem onClick={() => handleEditClick(sale)}>
+                        Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() => handleDeleteClick(sale.id)}
+                        >
+                        Delete
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                    </DropdownMenu>
+                </CardFooter>
+            </Card>
+            ))
+        ) : (
+            <div className="col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-4 text-center text-muted-foreground py-24">
                 <p>You haven't listed any crops for sale yet.</p>
             </div>
         )}
