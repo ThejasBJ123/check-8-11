@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import {
   BarChart,
@@ -50,6 +50,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useAuth } from '@/hooks/useAuth';
 
 type Crop = {
   id: string;
@@ -62,6 +63,7 @@ type Crop = {
 
 type SoilTest = {
   id: string;
+  farmerName: string;
   date: string;
   ph: number;
   nitrogen: number;
@@ -96,13 +98,9 @@ const initialCrops: Crop[] = [
   },
 ];
 
-const initialSoilTests: SoilTest[] = [
-  { id: 'SOIL01', date: '2023-09-20', ph: 6.5, nitrogen: 120, phosphorus: 50, potassium: 100 },
-];
-
 export default function CropDataPage() {
   const [crops, setCrops] = useState<Crop[]>(initialCrops);
-  const [soilTests, setSoilTests] = useState<SoilTest[]>(initialSoilTests);
+  const [soilTests, setSoilTests] = useState<SoilTest[]>([]);
   const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
   const [selectedTest, setSelectedTest] = useState<SoilTest | null>(null);
   const [isAddOpen, setAddOpen] = useState(false);
@@ -111,6 +109,18 @@ export default function CropDataPage() {
   const [isUploadTestOpen, setUploadTestOpen] = useState(false);
   const [isViewTestOpen, setViewTestOpen] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    try {
+      const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
+      const userTests = allTests.filter((test: SoilTest) => test.farmerName === user?.name);
+      setSoilTests(userTests);
+    } catch (error) {
+      console.error("Could not load soil tests from local storage", error);
+    }
+  }, [user]);
+
 
   const handleAddOrEditCrop = (
     event: React.FormEvent<HTMLFormElement>,
@@ -147,18 +157,33 @@ export default function CropDataPage() {
 
   const handleUploadSoilTest = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!user) {
+        toast({title: "Error", description: "You must be logged in to upload a test.", variant: "destructive"});
+        return;
+    }
+
     const formData = new FormData(event.currentTarget);
     const newTest: SoilTest = {
-      id: `SOIL${String(soilTests.length + 1).padStart(2, '0')}`,
+      id: `SOIL${Date.now()}`,
+      farmerName: user.name,
       date: formData.get('testDate') as string,
       ph: parseFloat(formData.get('phLevel') as string),
       nitrogen: parseInt(formData.get('nitrogenLevel') as string, 10),
       phosphorus: parseInt(formData.get('phosphorusLevel') as string, 10),
       potassium: parseInt(formData.get('potassiumLevel') as string, 10),
     };
-    setSoilTests([...soilTests, newTest]);
-    toast({ title: 'Soil Test Uploaded', description: `Test ID ${newTest.id} has been added.` });
-    setUploadTestOpen(false);
+    
+    try {
+        const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
+        const updatedTests = [...allTests, newTest];
+        localStorage.setItem('agri-soil-tests', JSON.stringify(updatedTests));
+        setSoilTests(prevTests => [...prevTests, newTest]);
+        toast({ title: 'Soil Test Uploaded', description: `Test ID ${newTest.id} has been added.` });
+        setUploadTestOpen(false);
+    } catch(error) {
+        console.error("Failed to save soil test", error);
+        toast({title: "Error", description: "Could not save the soil test.", variant: "destructive"});
+    }
   };
   
   const handleViewSoilTest = (test: SoilTest) => {
@@ -171,7 +196,6 @@ export default function CropDataPage() {
       title: 'Download Started',
       description: `Downloading report for Test ID ${testId}.`,
     });
-    // In a real app, this would trigger a file download.
   };
 
   const handleViewDetails = (crop: Crop) => {
@@ -189,7 +213,6 @@ export default function CropDataPage() {
       title: 'Download Started',
       description: `Downloading history for ${cropName}.`,
     });
-    // In a real app, this would trigger a file download.
   };
 
   const growthStageData = useMemo(() => {
@@ -300,17 +323,23 @@ export default function CropDataPage() {
          <Card>
           <CardHeader><CardTitle>Latest Soil Nutrient Analysis</CardTitle></CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={latestSoilTestData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" />
-                  <YAxis type="category" dataKey="name" width={120} />
-                  <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} cursor={{fill: 'hsl(var(--muted))'}} />
-                  <Bar dataKey="value" name="Value" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+             {soilTests.length > 0 ? (
+                <div className="h-[300px]">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={latestSoilTestData} layout="vertical">
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis type="number" />
+                    <YAxis type="category" dataKey="name" width={120} />
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} cursor={{fill: 'hsl(var(--muted))'}} />
+                    <Bar dataKey="value" name="Value" />
+                    </BarChart>
+                </ResponsiveContainer>
+                </div>
+            ) : (
+                <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    No soil test data available.
+                </div>
+            )}
           </CardContent>
         </Card>
       </div>
