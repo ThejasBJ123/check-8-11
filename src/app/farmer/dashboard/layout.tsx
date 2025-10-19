@@ -6,6 +6,7 @@ import { Home, ShoppingCart, ShoppingBag, BarChart3, Lightbulb, User, Camera, Bo
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Chatbot } from '@/components/common/Chatbot';
+import Link from 'next/link';
 
 const navItems: NavItem[] = [
   { href: '/farmer/dashboard', label: 'Home', icon: Home },
@@ -13,6 +14,7 @@ const navItems: NavItem[] = [
   { href: '/farmer/dashboard/buying', label: 'Buying', icon: ShoppingBag },
   { href: '/farmer/dashboard/crop-data', label: 'Crop Data', icon: BarChart3 },
   { href: '/farmer/dashboard/ai-tools', label: 'AI Tools', icon: Lightbulb },
+  { href: '/farmer/dashboard/detect-disease', label: 'Detect Disease', icon: Camera },
   { href: '/farmer/dashboard/profile', label: 'Profile', icon: User },
 ];
 
@@ -23,13 +25,6 @@ export default function FarmerDashboardLayout({
 }) {
   const { toast } = useToast();
   const [isChatOpen, setChatOpen] = useState(false);
-
-  const handleCameraClick = () => {
-    toast({
-      title: "Feature not available",
-      description: "Crop disease detection via camera is coming soon!",
-    });
-  };
 
   const handleChatClick = () => {
     setChatOpen((prev) => !prev);
@@ -50,12 +45,14 @@ export default function FarmerDashboardLayout({
           <span className="sr-only">AI Chat Support</span>
         </Button>
         <Button
-          onClick={handleCameraClick}
+          asChild
           className="h-16 w-16 rounded-full shadow-lg"
           size="icon"
         >
-          <Camera className="h-8 w-8" />
-          <span className="sr-only">Detect Disease</span>
+          <Link href="/farmer/dashboard/detect-disease">
+            <Camera className="h-8 w-8" />
+            <span className="sr-only">Detect Disease</span>
+          </Link>
         </Button>
       </div>
     </DashboardLayout>
