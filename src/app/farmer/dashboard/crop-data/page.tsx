@@ -27,6 +27,7 @@ import {
   PlusCircle,
   Upload,
   Image as ImageIcon,
+  TestTube2,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -35,7 +36,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -434,7 +435,10 @@ export default function CropDataPage() {
       
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Soil Test History</CardTitle>
+            <div>
+                <CardTitle>Soil Test History</CardTitle>
+                <CardDescription>View reports uploaded by you, your agent, or admins.</CardDescription>
+            </div>
           <Dialog open={isUploadTestOpen} onOpenChange={setUploadTestOpen}>
             <DialogTrigger asChild>
               <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload New Test</Button>
@@ -476,51 +480,33 @@ export default function CropDataPage() {
           </Dialog>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Test ID</TableHead>
-                  <TableHead>Test Date</TableHead>
-                  <TableHead>pH Level</TableHead>
-                  <TableHead>Nitrogen</TableHead>
-                  <TableHead>Phosphorus</TableHead>
-                  <TableHead>Potassium</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {soilTests.length > 0 ? (
-                  soilTests.map((test) => (
-                    <TableRow key={test.id}>
-                      <TableCell>{test.id}</TableCell>
-                      <TableCell>{test.date}</TableCell>
-                      <TableCell>{test.ph}</TableCell>
-                      <TableCell>{test.nitrogen} kg/ha</TableCell>
-                      <TableCell>{test.phosphorus} kg/ha</TableCell>
-                      <TableCell>{test.potassium} kg/ha</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleViewSoilTest(test)}>View Full Report</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleDownloadPdf(test.id)}>Download PDF</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
-                      You haven't uploaded any soil tests yet.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {soilTests.length > 0 ? (
+              soilTests.map((test) => (
+                <Card key={test.id} className="flex flex-col">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                        <TestTube2 className="w-5 h-5 text-primary"/>
+                        {test.id}
+                    </CardTitle>
+                    <CardDescription>Test Date: {test.date}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm flex-grow">
+                      <div><span className="font-medium text-muted-foreground">pH:</span> {test.ph}</div>
+                      <div><span className="font-medium text-muted-foreground">N:</span> {test.nitrogen} kg/ha</div>
+                      <div><span className="font-medium text-muted-foreground">P:</span> {test.phosphorus} kg/ha</div>
+                      <div><span className="font-medium text-muted-foreground">K:</span> {test.potassium} kg/ha</div>
+                  </CardContent>
+                  <CardFooter className="p-4">
+                    <Button variant="secondary" className="w-full" onClick={() => handleViewSoilTest(test)}>View Full Report</Button>
+                  </CardFooter>
+                </Card>
+              ))
+            ) : (
+                <div className="col-span-full text-center text-muted-foreground py-24">
+                    <p>You haven't uploaded any soil tests yet.</p>
+                </div>
+            )}
           </div>
         </CardContent>
       </Card>
