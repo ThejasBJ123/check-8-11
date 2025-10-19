@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Download, Filter, ShoppingCart, Image as ImageIcon } from 'lucide-react';
@@ -18,6 +18,8 @@ import {
 } from '@/components/ui/dialog';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/hooks/useAuth';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Product = {
   id: string;
@@ -26,49 +28,43 @@ type Product = {
   quantity: string;
   price: string;
   imageUrl: string;
+  status: 'Available' | 'Sold';
 };
-
-const initialProducts: Product[] = [
-  {
-    id: 'PROD001',
-    name: 'Organic Fertilizer',
-    seller: 'Farm Supplies Inc.',
-    quantity: '10 bags',
-    price: '₹1200/bag',
-    imageUrl: 'https://picsum.photos/seed/fertilizer/400/300',
-  },
-  {
-    id: 'PROD002',
-    name: 'Maize Seeds',
-    seller: 'Seed & Co.',
-    quantity: '50 packets',
-    price: '₹300/packet',
-    imageUrl: 'https://picsum.photos/seed/maize/400/300',
-  },
-  {
-    id: 'PROD003',
-    name: 'Tomatoes',
-    seller: 'Anusha Kumari',
-    quantity: '20 kg',
-    price: '₹40/kg',
-    imageUrl: 'https://picsum.photos/seed/tomatoes-buy/400/300',
-  },
-   {
-    id: 'PROD004',
-    name: 'Pesticide',
-    seller: 'Agro Chemicals',
-    quantity: '5 Liters',
-    price: '₹800/Litre',
-    imageUrl: 'https://picsum.photos/seed/pesticide/400/300',
-  },
-];
 
 export default function BuyingPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [filter, setFilter] = useState('');
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
+  
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+      const otherFarmersSales = allSales.filter(
+        (sale: any) => sale.farmerName !== user.name && sale.status === 'Available'
+      );
+      
+      const formattedProducts = otherFarmersSales.map((sale: any) => ({
+        id: sale.id,
+        name: sale.crop,
+        seller: sale.farmerName,
+        quantity: sale.quantity,
+        price: sale.price,
+        imageUrl: sale.imageUrl,
+        status: sale.status,
+      }));
+      setProducts(formattedProducts);
+    } catch (error) {
+      console.error("Could not load sales data from local storage", error);
+      toast({ title: 'Error', description: 'Could not load products.', variant: 'destructive'});
+    } finally {
+        setLoading(false);
+    }
+  }, [user, toast]);
 
   const handleDownloadHistory = () => {
     toast({
@@ -131,7 +127,23 @@ export default function BuyingPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {filteredProducts.length > 0 ? (
+        {loading ? (
+             Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i}>
+                    <CardHeader className="p-0">
+                        <Skeleton className="h-48 w-full rounded-t-lg" />
+                    </CardHeader>
+                    <CardContent className="p-4">
+                        <Skeleton className="h-6 w-3/4 mb-2" />
+                        <Skeleton className="h-4 w-1/2 mb-4" />
+                        <Skeleton className="h-8 w-1/3" />
+                    </CardContent>
+                    <CardFooter className="p-4 pt-0">
+                        <Skeleton className="h-10 w-full" />
+                    </CardFooter>
+                </Card>
+            ))
+        ) : filteredProducts.length > 0 ? (
           filteredProducts.map((product) => (
             <Card key={product.id} className="flex flex-col">
               <CardHeader className="p-0">
@@ -151,7 +163,7 @@ export default function BuyingPage() {
               <CardContent className="p-4 flex-grow">
                 <h3 className="text-lg font-bold">{product.name}</h3>
                 <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
-                <p className="text-xl font-semibold mt-2">{product.price}</p>
+                <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
               </CardContent>
               <CardFooter className="p-4 pt-0">
                 <Button className="w-full" onClick={() => handleBuyClick(product)}>
@@ -163,7 +175,7 @@ export default function BuyingPage() {
           ))
         ) : (
           <div className="col-span-full text-center py-24 text-muted-foreground">
-            No products found.
+            No products available for sale from other farmers.
           </div>
         )}
       </div>
@@ -174,7 +186,7 @@ export default function BuyingPage() {
           <DialogHeader>
             <DialogTitle>Confirm Purchase</DialogTitle>
             <DialogDescription>
-              Are you sure you want to buy {selectedProduct?.name} for {selectedProduct?.price}?
+              Are you sure you want to buy {selectedProduct?.name} for ₹{selectedProduct?.price.replace(/₹/g, '')}?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
