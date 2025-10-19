@@ -219,7 +219,7 @@ export default function SellingPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {sales.map((sale) => (
           <Card key={sale.id} className="flex flex-col">
             <CardHeader className="p-0">
@@ -265,7 +265,7 @@ export default function SellingPage() {
           </Card>
         ))}
          {sales.length === 0 && (
-            <div className="md:col-span-2 lg:col-span-3 text-center text-muted-foreground py-24">
+            <div className="sm:col-span-2 md:col-span-3 lg:col-span-4 text-center text-muted-foreground py-24">
                 <p>You haven't listed any crops for sale yet.</p>
             </div>
         )}
