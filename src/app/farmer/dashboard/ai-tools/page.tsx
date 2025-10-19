@@ -154,7 +154,7 @@ export default function AIToolsPage() {
           </CardHeader>
           <CardContent>
              <form onSubmit={handleSoilHealthAdvice} className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="nitrogen">Nitrogen (kg/ha)</Label>
                   <Input id="nitrogen" type="number" value={nitrogen} onChange={e => setNitrogen(e.target.value)} required />
