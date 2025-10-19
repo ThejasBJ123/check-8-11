@@ -1,6 +1,6 @@
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Cloud, TrendingUp, Sun, Wind, Droplets, TestTube2 } from "lucide-react";
+import { Cloud, TrendingUp, Sun, Wind, Droplets, TestTube2, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
 import { Camera } from 'lucide-react';
@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 const overviewCards = [
   { title: "Market Prices", description: "Check live crop prices", icon: TrendingUp, href: "/farmer/dashboard/buying" },
   { title: "Soil Test Results", description: "View your latest soil analysis", icon: TestTube2, href: "/farmer/dashboard/crop-data" },
+  { title: "AI Suggestions", description: "Get smart farming advice", icon: Lightbulb, href: "/farmer/dashboard/ai-tools" },
 ];
 
 export default function FarmerDashboardPage() {
@@ -78,7 +79,7 @@ export default function FarmerDashboardPage() {
             <CardHeader>
                 <CardTitle>Current Crop Status</CardTitle>
                 <CardDescription>Your primary crop progress</CardDescription>
-            </CardHeader>
+            </Header>
             <CardContent>
                 <div className="flex justify-between items-center">
                     <div>
