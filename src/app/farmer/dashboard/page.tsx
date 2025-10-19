@@ -1,13 +1,12 @@
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Bot, Cloud, TrendingUp, Sun, Wind, Droplets, TestTube2 } from "lucide-react";
+import { Cloud, TrendingUp, Sun, Wind, Droplets, TestTube2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
 import { Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const overviewCards = [
-  { title: "AI Suggestions", description: "Get crop & farming suggestions", icon: Bot, href: "/farmer/dashboard/ai-tools" },
   { title: "Market Prices", description: "Check live crop prices", icon: TrendingUp, href: "/farmer/dashboard/buying" },
   { title: "Soil Test Results", description: "View your latest soil analysis", icon: TestTube2, href: "/farmer/dashboard/crop-data" },
 ];
