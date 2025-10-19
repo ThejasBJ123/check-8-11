@@ -1,6 +1,6 @@
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown } from "lucide-react";
+import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, CloudDrizzle, CloudLightning, SunDim } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
 import { Camera } from 'lucide-react';
@@ -10,6 +10,16 @@ import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 
 type Sale = {
   id: string;
@@ -38,6 +48,23 @@ const trendingCrops = [
     { name: 'Tomatoes', price: '₹2,500/quintal', change: '+2.5%', status: 'up' },
     { name: 'Potatoes', price: '₹1,800/quintal', change: '-1.2%', status: 'down' },
     { name: 'Onions', price: '₹3,200/quintal', change: '+5.0%', status: 'up' },
+];
+
+const hourlyTempData = [
+  { time: '12 am', temp: 22 }, { time: '3 am', temp: 22 },
+  { time: '6 am', temp: 22 }, { time: '9 am', temp: 23 },
+  { time: '12 pm', temp: 26 }, { time: '3 pm', temp: 26 },
+  { time: '6 pm', temp: 25 }, { time: '9 pm', temp: 23 },
+];
+
+const weeklyForecast = [
+  { day: 'Sun', icon: CloudLightning, high: 28, low: 22 },
+  { day: 'Mon', icon: CloudRain, high: 26, low: 21 },
+  { day: 'Tue', icon: CloudLightning, high: 26, low: 22 },
+  { day: 'Wed', icon: CloudLightning, high: 25, low: 21 },
+  { day: 'Thu', icon: CloudRain, high: 26, low: 21 },
+  { day: 'Fri', icon: Cloudy, high: 26, low: 21 },
+  { day: 'Sat', icon: CloudSun, high: 26, low: 21 },
 ];
 
 export default function FarmerDashboardPage() {
@@ -93,35 +120,75 @@ export default function FarmerDashboardPage() {
       </div>
       
       <div className="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle>Today&apos;s Weather Forecast</CardTitle>
-            <CardDescription>Weather for your location</CardDescription>
+        <Card className="lg:col-span-3">
+           <CardHeader>
+             <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle>Weather Forecast</CardTitle>
+                    <CardDescription>Results for {user?.location || 'your location'}</CardDescription>
+                </div>
+                <Button variant="outline" size="sm">Use precise location</Button>
+            </div>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <CardContent>
+            <div className="flex flex-col sm:flex-row gap-8">
               <div className="flex items-center gap-4">
-                <Sun className="h-8 w-8 text-yellow-500" />
+                <Cloudy className="h-16 w-16 text-muted-foreground" />
                 <div>
-                  <p className="font-bold text-xl">28°C</p>
-                  <p className="text-muted-foreground">Sunny</p>
+                  <p className="text-6xl font-bold">22°C</p>
+                  <p className="text-muted-foreground">Cloudy</p>
                 </div>
               </div>
-              <div className="flex items-center gap-4">
-                <Wind className="h-8 w-8 text-gray-500" />
-                <div>
-                  <p className="font-bold text-xl">12 km/h</p>
-                  <p className="text-muted-foreground">Wind</p>
-                </div>
+              <div className="text-sm space-y-1 text-muted-foreground">
+                  <p>Precipitation: 10%</p>
+                  <p>Humidity: 95%</p>
+                  <p>Wind: 10 km/h</p>
               </div>
-              <div className="flex items-center gap-4">
-                <Droplets className="h-8 w-8 text-blue-500" />
-                <div>
-                  <p className="font-bold text-xl">65%</p>
-                  <p className="text-muted-foreground">Humidity</p>
-                </div>
-              </div>
+            </div>
+
+            <Tabs defaultValue="temperature" className="mt-6">
+                <TabsList>
+                    <TabsTrigger value="temperature">Temperature</TabsTrigger>
+                    <TabsTrigger value="precipitation">Precipitation</TabsTrigger>
+                    <TabsTrigger value="wind">Wind</TabsTrigger>
+                </TabsList>
+                <TabsContent value="temperature">
+                    <div className="h-[200px] w-full">
+                         <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={hourlyTempData} margin={{ top: 20, right: 30, left: -10, bottom: 0 }}>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                <XAxis dataKey="time" axisLine={false} tickLine={false} dy={10}/>
+                                <YAxis domain={['dataMin - 2', 'dataMax + 2']} hide/>
+                                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
+                                <Line type="monotone" dataKey="temp" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+                </TabsContent>
+                 <TabsContent value="precipitation">
+                    <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                        Precipitation data is not available.
+                    </div>
+                </TabsContent>
+                 <TabsContent value="wind">
+                     <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+                        Wind data is not available.
+                    </div>
+                </TabsContent>
+            </Tabs>
+
+            <div className="mt-6 grid grid-cols-4 md:grid-cols-7 gap-2 text-center">
+                {weeklyForecast.map((day) => (
+                    <div key={day.day} className="flex flex-col items-center p-2 rounded-md hover:bg-muted">
+                        <p className="font-semibold">{day.day}</p>
+                        <day.icon className="h-8 w-8 my-2 text-muted-foreground" />
+                        <p className="text-sm">{day.high}° {day.low}°</p>
+                    </div>
+                ))}
+            </div>
           </CardContent>
         </Card>
+
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Trending Crops Market Price</CardTitle>
