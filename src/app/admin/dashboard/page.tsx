@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Users, UserCog, DollarSign, ShoppingBag } from "lucide-react";
+import { Users, UserCog, ShoppingBag } from "lucide-react";
+import { IndianRupee } from 'lucide-react';
 
 export default function AdminDashboardPage() {
   const [farmerCount, setFarmerCount] = useState(0);
@@ -23,7 +24,7 @@ export default function AdminDashboardPage() {
   const stats = [
     { title: "Total Farmers", value: String(farmerCount), icon: Users },
     { title: "Total Agents", value: String(agentCount), icon: UserCog },
-    { title: "Total Payments", value: "$89,420", icon: DollarSign }, // Static for now
+    { title: "Total Payments", value: "₹89,420", icon: IndianRupee }, // Static for now
     { title: "Total Sales", value: "3,120", icon: ShoppingBag }, // Static for now
   ];
   

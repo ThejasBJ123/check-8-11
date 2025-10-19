@@ -9,9 +9,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 // Mock data
 const sales = [
-  { id: 'SELL001', farmer: 'Anusha Kumari', crop: 'Tomatoes', quantity: '50kg', price: '$100', buyer: 'Local Market', status: 'Sold' },
-  { id: 'SELL002', farmer: 'Balaji Reddy', crop: 'Potatoes', quantity: '100kg', price: '$150', buyer: 'SuperMart', status: 'Sold' },
-  { id: 'SELL003', farmer: 'Chandra Mohan', crop: 'Onions', quantity: '75kg', price: '$90', buyer: 'Regional Distributor', status: 'Pending' },
+  { id: 'SELL001', farmer: 'Anusha Kumari', crop: 'Tomatoes', quantity: '50kg', price: '₹100', buyer: 'Local Market', status: 'Sold' },
+  { id: 'SELL002', farmer: 'Balaji Reddy', crop: 'Potatoes', quantity: '100kg', price: '₹150', buyer: 'SuperMart', status: 'Sold' },
+  { id: 'SELL003', farmer: 'Chandra Mohan', crop: 'Onions', quantity: '75kg', price: '₹90', buyer: 'Regional Distributor', status: 'Pending' },
 ];
 
 export default function SellingPage() {

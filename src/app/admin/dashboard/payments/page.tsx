@@ -9,9 +9,9 @@ import { Badge } from '@/components/ui/badge';
 
 // Mock data
 const payments = [
-  { id: 'TRX001', user: 'Anusha Kumari', amount: '$50.00', status: 'Completed', date: '2023-10-26' },
-  { id: 'TRX002', user: 'Balaji Reddy', amount: '$120.00', status: 'Completed', date: '2023-10-25' },
-  { id: 'TRX003', user: 'Sunita Sharma', amount: '$75.00', status: 'Pending', date: '2023-10-24' },
+  { id: 'TRX001', user: 'Anusha Kumari', amount: '₹50.00', status: 'Completed', date: '2023-10-26' },
+  { id: 'TRX002', user: 'Balaji Reddy', amount: '₹120.00', status: 'Completed', date: '2023-10-25' },
+  { id: 'TRX003', user: 'Sunita Sharma', amount: '₹75.00', status: 'Pending', date: '2023-10-24' },
 ];
 
 export default function PaymentsPage() {
@@ -35,7 +35,7 @@ export default function PaymentsPage() {
           <Input type="date" className="w-auto" />
           <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filter</Button>
         </div>
-        <div className="text-lg font-bold">Total Revenue: $170.00</div>
+        <div className="text-lg font-bold">Total Revenue: ₹170.00</div>
       </div>
 
       <div className="rounded-lg border">
