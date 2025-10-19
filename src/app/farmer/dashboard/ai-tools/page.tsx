@@ -4,6 +4,16 @@ import { useState, useRef, DragEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts';
 import { getCropRecommendation, type CropRecommendationOutput } from '@/ai/flows/crop-recommendation-flow';
 import { getSmartFarmingSuggestions, type SmartFarmingOutput } from '@/ai/flows/smart-farming-suggestions-flow';
 import { cn } from '@/lib/utils';
@@ -28,6 +38,16 @@ const smartFarmSchema = z.object({
   soilType: z.string().min(3, 'Soil type is required'),
   environmentalConditions: z.string().min(10, 'Please describe the conditions'),
 });
+
+const weatherData = [
+    { day: 'Mon', temperature: 22 },
+    { day: 'Tue', temperature: 24 },
+    { day: 'Wed', temperature: 23 },
+    { day: 'Thu', temperature: 25 },
+    { day: 'Fri', temperature: 26 },
+    { day: 'Sat', temperature: 28 },
+    { day: 'Sun', temperature: 27 },
+];
 
 export default function AiToolsPage() {
   const [cropResult, setCropResult] = useState<CropRecommendationOutput | null>(null);
@@ -254,7 +274,18 @@ export default function AiToolsPage() {
                 <CardDescription>7-day weather forecast and alerts for your crops.</CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-muted-foreground">Weather forecast feature coming soon.</p>
+                <div className="h-[200px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={weatherData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="day" />
+                            <YAxis />
+                            <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
+                            <Legend />
+                            <Line type="monotone" dataKey="temperature" stroke="hsl(var(--primary))" name="Temp (°C)" />
+                        </LineChart>
+                    </ResponsiveContainer>
+                </div>
             </CardContent>
         </Card>
 
