@@ -35,7 +35,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -351,57 +351,49 @@ export default function CropDataPage() {
           <CardTitle>My Crops</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Image</TableHead>
-                  <TableHead>Crop ID</TableHead>
-                  <TableHead>Crop Name</TableHead>
-                  <TableHead>Planting Date</TableHead>
-                  <TableHead>Growth Stage</TableHead>
-                  <TableHead>Disease History</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {crops.length > 0 ? (
-                    crops.map((crop) => (
-                    <TableRow key={crop.id}>
-                        <TableCell>
-                        <Avatar>
-                            <AvatarImage src={crop.imageUrl} alt={crop.name} data-ai-hint="crop photo" />
-                            <AvatarFallback><ImageIcon /></AvatarFallback>
-                        </Avatar>
-                        </TableCell>
-                        <TableCell>{crop.id}</TableCell>
-                        <TableCell>{crop.name}</TableCell>
-                        <TableCell>{crop.plantingDate}</TableCell>
-                        <TableCell><Badge variant="secondary">{crop.growthStage}</Badge></TableCell>
-                        <TableCell>{crop.diseaseHistory}</TableCell>
-                        <TableCell className="text-right">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleViewDetails(crop)}>View Details</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleEdit(crop)}>Edit</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleDownloadHistory(crop.name)}>Download History</DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                        </TableCell>
-                    </TableRow>
-                    ))
-                ) : (
-                    <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
-                            You haven't added any crops yet.
-                        </TableCell>
-                    </TableRow>
-                )}
-              </TableBody>
-            </Table>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {crops.length > 0 ? (
+              crops.map((crop) => (
+                <Card key={crop.id} className="flex flex-col">
+                  <CardHeader className="p-0">
+                    <div className="relative h-48 w-full">
+                      <Image
+                        src={crop.imageUrl}
+                        alt={crop.name}
+                        fill
+                        className="object-cover rounded-t-lg"
+                        data-ai-hint="crop photo"
+                      />
+                      <Badge className="absolute top-2 right-2" variant="secondary">{crop.growthStage}</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-4 flex-grow">
+                    <h3 className="text-lg font-bold">{crop.name}</h3>
+                    <p className="text-sm text-muted-foreground">Planted: {crop.plantingDate}</p>
+                    <p className="text-sm text-muted-foreground truncate">Disease History: {crop.diseaseHistory || 'None'}</p>
+                  </CardContent>
+                  <CardFooter className="p-4 pt-0">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full">
+                          <MoreHorizontal className="mr-2 h-4 w-4" />
+                          Manage
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuItem onClick={() => handleViewDetails(crop)}>View Details</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEdit(crop)}>Edit</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDownloadHistory(crop.name)}>Download History</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </CardFooter>
+                </Card>
+              ))
+            ) : (
+              <div className="col-span-full text-center text-muted-foreground py-24">
+                <p>You haven't added any crops yet.</p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -587,5 +579,3 @@ export default function CropDataPage() {
     </div>
   );
 }
-
-    
