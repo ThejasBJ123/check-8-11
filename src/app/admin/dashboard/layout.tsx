@@ -9,7 +9,7 @@ const navItems: NavItem[] = [
   { href: '/admin/dashboard/agents', label: 'Agents', icon: UserCog },
   { href: '/admin/dashboard/payments', label: 'Payments', icon: CreditCard },
   { href: '/admin/dashboard/selling', label: 'Selling', icon: ShoppingCart },
-  { href: '#', label: 'More Options', icon: Settings },
+  { href: '/admin/dashboard/more-options', label: 'More Options', icon: Settings },
 ];
 
 export default function AdminDashboardLayout({
