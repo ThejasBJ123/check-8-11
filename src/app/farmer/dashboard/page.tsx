@@ -179,8 +179,8 @@ export default function FarmerDashboardPage() {
         ))}
       </div>
       
-      <div className="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="lg:col-span-3">
+      <div className="mt-8 grid gap-8">
+         <Card className="lg:col-span-3">
            <CardHeader>
              <div className="flex justify-between items-start">
                 <div>
@@ -273,8 +273,10 @@ export default function FarmerDashboardPage() {
             )}
           </CardContent>
         </Card>
+      </div>
 
-        <Card className="lg:col-span-2">
+      <div className="mt-8 grid gap-8 md:grid-cols-3">
+        <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle>Crops Market Price</CardTitle>
             <CardDescription>Live prices from your local market.</CardDescription>
@@ -318,7 +320,39 @@ export default function FarmerDashboardPage() {
           </CardContent>
         </Card>
         
-        <Card className="lg:col-span-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent Soil Tests</CardTitle>
+            <CardDescription>Summary of your latest reports.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {recentTests.length > 0 ? (
+              <div className="space-y-4">
+                {recentTests.map(test => (
+                  <div key={test.id} className="flex justify-between items-center">
+                    <div>
+                      <p className="font-medium">Test ID: {test.id}</p>
+                      <p className="text-sm text-muted-foreground">Date: {test.date}</p>
+                    </div>
+                    <Badge>pH: {test.ph}</Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
+                <FileText className="h-10 w-10 mb-2" />
+                <p>No soil tests submitted yet.</p>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Button variant="outline" asChild className="w-full">
+              <Link href="/farmer/dashboard/crop-data">View All Tests</Link>
+            </Button>
+          </CardFooter>
+        </Card>
+        
+        <Card className="md:col-span-3">
           <CardHeader>
             <CardTitle>Recent Sale Listings</CardTitle>
              <CardDescription>Your latest crops available for purchase.</CardDescription>
@@ -354,39 +388,6 @@ export default function FarmerDashboardPage() {
             </Button>
           </CardFooter>
         </Card>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Soil Tests</CardTitle>
-            <CardDescription>Summary of your latest reports.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {recentTests.length > 0 ? (
-              <div className="space-y-4">
-                {recentTests.map(test => (
-                  <div key={test.id} className="flex justify-between items-center">
-                    <div>
-                      <p className="font-medium">Test ID: {test.id}</p>
-                      <p className="text-sm text-muted-foreground">Date: {test.date}</p>
-                    </div>
-                    <Badge>pH: {test.ph}</Badge>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
-                <FileText className="h-10 w-10 mb-2" />
-                <p>No soil tests submitted yet.</p>
-              </div>
-            )}
-          </CardContent>
-          <CardFooter>
-            <Button variant="outline" asChild className="w-full">
-              <Link href="/farmer/dashboard/crop-data">View All Tests</Link>
-            </Button>
-          </CardFooter>
-        </Card>
-        
       </div>
 
        <Button
