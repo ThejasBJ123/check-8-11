@@ -1,6 +1,6 @@
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, CloudDrizzle, CloudLightning, SunDim, Snowflake } from "lucide-react";
+import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, LineChart as LineChartIcon, CloudLightning, SunDim, Snowflake } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
 import { Camera } from 'lucide-react';
@@ -48,11 +48,28 @@ const overviewCards = [
   { title: "AI Suggestions", description: "Get smart farming advice", icon: Lightbulb, href: "/farmer/dashboard/ai-tools" },
 ];
 
-const trendingCrops = [
-    { name: 'Tomatoes', price: '₹2,500/quintal', change: '+2.5%', status: 'up' },
-    { name: 'Potatoes', price: '₹1,800/quintal', change: '-1.2%', status: 'down' },
-    { name: 'Onions', price: '₹3,200/quintal', change: '+5.0%', status: 'up' },
-];
+const marketData = {
+    trending: [
+        { name: 'Tomatoes', price: '₹2,500/quintal', change: '+2.5%', status: 'up' },
+        { name: 'Potatoes', price: '₹1,800/quintal', change: '-1.2%', status: 'down' },
+        { name: 'Onions', price: '₹3,200/quintal', change: '+5.0%', status: 'up' },
+    ],
+    vegetables: [
+        { name: 'Carrot', price: '₹2,200/quintal', change: '+1.5%', status: 'up' },
+        { name: 'Brinjal', price: '₹1,500/quintal', change: '-0.5%', status: 'down' },
+        { name: 'Cabbage', price: '₹1,000/quintal', change: '+3.0%', status: 'up' },
+    ],
+    fruits: [
+        { name: 'Mango', price: '₹8,000/quintal', change: '+10.2%', status: 'up' },
+        { name: 'Banana', price: '₹1,200/quintal', change: '+0.8%', status: 'up' },
+        { name: 'Grapes', price: '₹4,500/quintal', change: '-2.1%', status: 'down' },
+    ],
+    grains: [
+        { name: 'Wheat', price: '₹2,100/quintal', change: '+0.4%', status: 'up' },
+        { name: 'Rice', price: '₹3,500/quintal', change: '-0.9%', status: 'down' },
+        { name: 'Maize', price: '₹1,900/quintal', change: '+1.1%', status: 'up' },
+    ]
+};
 
 const weatherIconMap: Record<WeatherCondition, React.ElementType> = {
     Sunny: Sun,
@@ -237,33 +254,45 @@ export default function FarmerDashboardPage() {
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Trending Crops Market Price</CardTitle>
+            <CardTitle>Crops Market Price</CardTitle>
             <CardDescription>Live prices from your local market.</CardDescription>
           </CardHeader>
           <CardContent>
-             <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Crop</TableHead>
-                        <TableHead>Price</TableHead>
-                        <TableHead className="text-right">Change</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {trendingCrops.map(crop => (
-                        <TableRow key={crop.name}>
-                            <TableCell className="font-medium">{crop.name}</TableCell>
-                            <TableCell>{crop.price}</TableCell>
-                            <TableCell className={cn("text-right font-semibold", crop.status === 'up' ? 'text-green-600' : 'text-red-600')}>
-                                <div className="flex items-center justify-end gap-1">
-                                    {crop.status === 'up' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
-                                    {crop.change}
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
+             <Tabs defaultValue="trending">
+                <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="trending">Trending</TabsTrigger>
+                    <TabsTrigger value="vegetables">Vegetables</TabsTrigger>
+                    <TabsTrigger value="fruits">Fruits</TabsTrigger>
+                    <TabsTrigger value="grains">Grains</TabsTrigger>
+                </TabsList>
+                {(Object.keys(marketData) as (keyof typeof marketData)[]).map((category) => (
+                    <TabsContent key={category} value={category}>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Crop</TableHead>
+                                    <TableHead>Price</TableHead>
+                                    <TableHead className="text-right">Change</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {marketData[category].map(crop => (
+                                    <TableRow key={crop.name}>
+                                        <TableCell className="font-medium">{crop.name}</TableCell>
+                                        <TableCell>{crop.price}</TableCell>
+                                        <TableCell className={cn("text-right font-semibold", crop.status === 'up' ? 'text-green-600' : 'text-red-600')}>
+                                            <div className="flex items-center justify-end gap-1">
+                                                <LineChartIcon className="h-4 w-4" />
+                                                {crop.change}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </TabsContent>
+                ))}
+            </Tabs>
           </CardContent>
         </Card>
         
@@ -349,3 +378,5 @@ export default function FarmerDashboardPage() {
     </div>
   );
 }
+
+    
