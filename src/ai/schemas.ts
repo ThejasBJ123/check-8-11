@@ -57,7 +57,7 @@ export const WeatherConditionEnum = z.enum([
 export type WeatherCondition = z.infer<typeof WeatherConditionEnum>;
 
 export const WeatherForecastInputSchema = z.object({
-  location: z.string().describe('The location to get the weather forecast for.'),
+  location: z.string().describe('The location (can be a city name, or "lat,lon" coordinates) to get the weather forecast for.'),
 });
 export type WeatherForecastInput = z.infer<typeof WeatherForecastInputSchema>;
 

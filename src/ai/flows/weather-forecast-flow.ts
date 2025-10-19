@@ -25,6 +25,8 @@ const weatherForecastFlow = ai.defineFlow(
   async (input) => {
     const prompt = `You are a weather forecasting service. Based on the following location, provide a detailed weather forecast. The forecast must include the current weather, an hourly temperature forecast for the next 24 hours (in 3-hour intervals), and a 7-day weekly forecast.
 
+The location can be a city name or latitude,longitude coordinates. Use the most specific location information available.
+
 Location: ${input.location}
 
 Today is ${new Date().toLocaleDateString('en-US', { weekday: 'long' })}. The weekly forecast should start from tomorrow.

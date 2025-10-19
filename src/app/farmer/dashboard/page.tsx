@@ -1,12 +1,12 @@
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, LineChart as LineChartIcon, CloudLightning, SunDim, Snowflake } from "lucide-react";
+import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, LineChart as LineChartIcon, CloudLightning, SunDim, Snowflake, LocateFixed } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
 import { Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from "@/hooks/useAuth";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -88,6 +88,41 @@ export default function FarmerDashboardPage() {
   const [recentTests, setRecentTests] = useState<SoilTest[]>([]);
   const [weatherData, setWeatherData] = useState<WeatherForecastOutput | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
+  const [locationUsed, setLocationUsed] = useState<string | null>(null);
+
+  const fetchWeather = useCallback(async (location: string) => {
+    setWeatherLoading(true);
+    setWeatherData(null);
+    try {
+      const data = await weatherForecast({ location });
+      setWeatherData(data);
+      setLocationUsed(location);
+    } catch (error) {
+      console.error("Failed to fetch weather data", error);
+      toast({ title: "Weather Error", description: "Could not fetch weather data.", variant: "destructive" });
+    } finally {
+      setWeatherLoading(false);
+    }
+  }, [toast]);
+
+  const getPreciseLocation = useCallback(() => {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        fetchWeather(`${latitude},${longitude}`);
+      },
+      (error) => {
+        console.error("Geolocation error:", error);
+        toast({ title: "Location Error", description: "Could not get your precise location. Falling back to profile location.", variant: "destructive"});
+        // Fallback to user's profile location if it exists
+        if (user?.location) {
+          fetchWeather(user.location);
+        } else {
+            setWeatherLoading(false);
+        }
+      }
+    );
+  }, [fetchWeather, user?.location, toast]);
 
   useEffect(() => {
     if (!user) return;
@@ -99,30 +134,14 @@ export default function FarmerDashboardPage() {
       const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
       const userTests = allTests.filter((test: SoilTest) => test.farmerName === user.name);
       setRecentTests(userTests.slice(-3).reverse());
-
     } catch (error) {
       console.error("Failed to load dashboard data from localStorage", error);
     }
     
-    const fetchWeather = async () => {
-        if (!user.location) {
-            setWeatherLoading(false);
-            return;
-        }
-        setWeatherLoading(true);
-        try {
-            const data = await weatherForecast({ location: user.location });
-            setWeatherData(data);
-        } catch (error) {
-            console.error("Failed to fetch weather data", error);
-            toast({ title: "Weather Error", description: "Could not fetch weather data.", variant: "destructive"});
-        } finally {
-            setWeatherLoading(false);
-        }
-    };
-    fetchWeather();
+    // Automatically try to get precise location first
+    getPreciseLocation();
 
-  }, [user, toast]);
+  }, [user, getPreciseLocation]);
 
   const handleCameraClick = () => {
     toast({
@@ -166,9 +185,12 @@ export default function FarmerDashboardPage() {
              <div className="flex justify-between items-start">
                 <div>
                     <CardTitle>Weather Forecast</CardTitle>
-                    <CardDescription>Results for {user?.location || 'your location'}</CardDescription>
+                    <CardDescription>Results for {locationUsed ? "your precise location" : (user?.location || "your location")}</CardDescription>
                 </div>
-                <Button variant="outline" size="sm">Use precise location</Button>
+                <Button variant="outline" size="sm" onClick={getPreciseLocation}>
+                    <LocateFixed className="mr-2 h-4 w-4"/>
+                    Use precise location
+                </Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -246,7 +268,7 @@ export default function FarmerDashboardPage() {
                  </>
             ) : (
                 <div className="h-full flex items-center justify-center text-muted-foreground">
-                    Could not load weather data. Please ensure your location is set in your profile.
+                    Could not load weather data. Please ensure your location is set in your profile or allow location access.
                 </div>
             )}
           </CardContent>
@@ -378,5 +400,3 @@ export default function FarmerDashboardPage() {
     </div>
   );
 }
-
-    
