@@ -51,6 +51,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
+import { Progress } from '@/components/ui/progress';
 
 type Crop = {
   id: string;
@@ -72,6 +73,15 @@ type SoilTest = {
   potassium: number;
 };
 
+// Mock data for suggested growth days
+const CROP_GROWTH_DAYS: { [key: string]: number } = {
+  tomato: 70,
+  potato: 90,
+  ragi: 100,
+  wheat: 120,
+  default: 90,
+};
+
 
 export default function CropDataPage() {
   const [crops, setCrops] = useState<Crop[]>([]);
@@ -85,6 +95,13 @@ export default function CropDataPage() {
   const [isViewTestOpen, setViewTestOpen] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const [currentDate, setCurrentDate] = useState(new Date());
+
+  useEffect(() => {
+    // Update the current date every day
+    const timer = setInterval(() => setCurrentDate(new Date()), 1000 * 60 * 60 * 24);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!user?.name) return;
@@ -232,6 +249,12 @@ export default function CropDataPage() {
     ];
   }, [soilTests]);
 
+  const getDaysGrown = (plantingDate: string) => {
+    const plantDate = new Date(plantingDate);
+    const timeDiff = currentDate.getTime() - plantDate.getTime();
+    return Math.max(0, Math.floor(timeDiff / (1000 * 3600 * 24)));
+  };
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
@@ -353,42 +376,53 @@ export default function CropDataPage() {
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {crops.length > 0 ? (
-              crops.map((crop) => (
-                <Card key={crop.id} className="flex flex-col">
-                  <CardHeader className="p-0">
-                    <div className="relative h-48 w-full">
-                      <Image
-                        src={crop.imageUrl}
-                        alt={crop.name}
-                        fill
-                        className="object-cover rounded-t-lg"
-                        data-ai-hint="crop photo"
-                      />
-                      <Badge className="absolute top-2 right-2" variant="secondary">{crop.growthStage}</Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-4 flex-grow">
-                    <h3 className="text-lg font-bold">{crop.name}</h3>
-                    <p className="text-sm text-muted-foreground">Planted: {crop.plantingDate}</p>
-                    <p className="text-sm text-muted-foreground truncate">Disease History: {crop.diseaseHistory || 'None'}</p>
-                  </CardContent>
-                  <CardFooter className="p-4 pt-0">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="w-full">
-                          <MoreHorizontal className="mr-2 h-4 w-4" />
-                          Manage
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48">
-                        <DropdownMenuItem onClick={() => handleViewDetails(crop)}>View Details</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleEdit(crop)}>Edit</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDownloadHistory(crop.name)}>Download History</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </CardFooter>
-                </Card>
-              ))
+              crops.map((crop) => {
+                const daysGrown = getDaysGrown(crop.plantingDate);
+                const suggestedDays = CROP_GROWTH_DAYS[crop.name.toLowerCase()] || CROP_GROWTH_DAYS.default;
+                const progress = Math.min(100, (daysGrown / suggestedDays) * 100);
+
+                return (
+                  <Card key={crop.id} className="flex flex-col">
+                    <CardHeader className="p-0">
+                      <div className="relative h-48 w-full">
+                        <Image
+                          src={crop.imageUrl}
+                          alt={crop.name}
+                          fill
+                          className="object-cover rounded-t-lg"
+                          data-ai-hint="crop photo"
+                        />
+                        <Badge className="absolute top-2 right-2" variant="secondary">{crop.growthStage}</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-4 flex-grow">
+                      <h3 className="text-lg font-bold">{crop.name}</h3>
+                      <div className="mt-2">
+                        <div className="flex justify-between text-sm text-muted-foreground mb-1">
+                          <span>Days Grown</span>
+                          <span>{daysGrown} / {suggestedDays}</span>
+                        </div>
+                        <Progress value={progress} />
+                      </div>
+                    </CardContent>
+                    <CardFooter className="p-4 pt-0">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" className="w-full">
+                            <MoreHorizontal className="mr-2 h-4 w-4" />
+                            Manage
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem onClick={() => handleViewDetails(crop)}>View Details</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEdit(crop)}>Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDownloadHistory(crop.name)}>Download History</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </CardFooter>
+                  </Card>
+                );
+              })
             ) : (
               <div className="col-span-full text-center text-muted-foreground py-24">
                 <p>You haven't added any crops yet.</p>
