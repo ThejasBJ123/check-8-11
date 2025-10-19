@@ -104,102 +104,98 @@ export default function DetectDiseasePage() {
       <h1 className="font-headline text-3xl font-bold tracking-tight">Detect Disease</h1>
       <p className="text-muted-foreground">Use your camera to identify crop diseases.</p>
 
-      <Card className="mt-8">
-        <CardContent className="p-6">
-          <div className="grid md:grid-cols-2 gap-8 items-start">
-            <div className="relative w-full aspect-video border rounded-md bg-muted flex items-center justify-center overflow-hidden">
-              {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin" />}
-              {hasCameraPermission === false && (
-                <Alert variant="destructive" className="m-4">
-                  <AlertTitle>Camera Access Required</AlertTitle>
-                  <AlertDescription>Please allow camera access to use this feature.</AlertDescription>
-                </Alert>
+      <div className="mt-8 grid md:grid-cols-2 gap-8 items-start">
+        <div className="relative w-full aspect-video border rounded-md bg-muted flex items-center justify-center overflow-hidden">
+          {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin" />}
+          {hasCameraPermission === false && (
+            <Alert variant="destructive" className="m-4">
+              <AlertTitle>Camera Access Required</AlertTitle>
+              <AlertDescription>Please allow camera access to use this feature.</AlertDescription>
+            </Alert>
+          )}
+          <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted hidden={!hasCameraPermission || !!capturedImage} />
+          {capturedImage && <img src={capturedImage} alt="Captured Plant" className="w-full h-full object-cover" />}
+          <canvas ref={canvasRef} className="hidden"></canvas>
+        </div>
+        
+        <div>
+          {!diagnosis && (
+            <>
+              <div className="flex gap-4 mb-8">
+                {!capturedImage ? (
+                  <Button onClick={handleCapture} disabled={!hasCameraPermission}>
+                    <Camera className="mr-2 h-4 w-4" />
+                    Capture Image
+                  </Button>
+                ) : (
+                  <>
+                    <Button onClick={handleRetake}>
+                      <RefreshCw className="mr-2 h-4 w-4" />
+                      Retake
+                    </Button>
+                    <Button onClick={handleDiagnose} disabled={isLoading}>
+                      {isLoading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <HeartPulse className="mr-2 h-4 w-4" />
+                      )}
+                      Diagnose
+                    </Button>
+                  </>
+                )}
+              </div>
+               {isLoading && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="animate-spin h-5 w-5" />
+                    <p>Analyzing image... This may take a moment.</p>
+                </div>
               )}
-              <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted hidden={!hasCameraPermission || !!capturedImage} />
-              {capturedImage && <img src={capturedImage} alt="Captured Plant" className="w-full h-full object-cover" />}
-              <canvas ref={canvasRef} className="hidden"></canvas>
-            </div>
-            
-            <div>
-              {!diagnosis && (
-                <>
-                  <div className="flex gap-4 mb-8">
-                    {!capturedImage ? (
-                      <Button onClick={handleCapture} disabled={!hasCameraPermission}>
-                        <Camera className="mr-2 h-4 w-4" />
-                        Capture Image
-                      </Button>
-                    ) : (
-                      <>
-                        <Button onClick={handleRetake}>
-                          <RefreshCw className="mr-2 h-4 w-4" />
-                          Retake
-                        </Button>
-                        <Button onClick={handleDiagnose} disabled={isLoading}>
-                          {isLoading ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          ) : (
-                            <HeartPulse className="mr-2 h-4 w-4" />
-                          )}
-                          Diagnose
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                   {isLoading && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                        <Loader2 className="animate-spin h-5 w-5" />
-                        <p>Analyzing image... This may take a moment.</p>
+            </>
+          )}
+          
+          {diagnosis && (
+             <Card>
+              <CardHeader>
+                <CardTitle>Diagnosis Result</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!diagnosis.identification.isPlant ? (
+                  <Alert variant="destructive">
+                    <XCircle className="h-4 w-4" />
+                    <AlertTitle>Not a Plant</AlertTitle>
+                    <AlertDescription>The AI could not identify a plant in the image. Please try again.</AlertDescription>
+                  </Alert>
+                ) : (
+                  <>
+                    <div>
+                      <h3 className="font-semibold text-lg flex items-center gap-2"><Leaf className="text-primary"/>Plant Identification</h3>
+                      <p><strong>Common Name:</strong> {diagnosis.identification.commonName}</p>
+                      <p className="text-sm text-muted-foreground"><strong>Latin Name:</strong> <em>{diagnosis.identification.latinName}</em></p>
                     </div>
-                  )}
-                </>
-              )}
-              
-              {diagnosis && (
-                 <Card>
-                  <CardHeader>
-                    <CardTitle>Diagnosis Result</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {!diagnosis.identification.isPlant ? (
-                      <Alert variant="destructive">
-                        <XCircle className="h-4 w-4" />
-                        <AlertTitle>Not a Plant</AlertTitle>
-                        <AlertDescription>The AI could not identify a plant in the image. Please try again.</AlertDescription>
-                      </Alert>
-                    ) : (
-                      <>
-                        <div>
-                          <h3 className="font-semibold text-lg flex items-center gap-2"><Leaf className="text-primary"/>Plant Identification</h3>
-                          <p><strong>Common Name:</strong> {diagnosis.identification.commonName}</p>
-                          <p className="text-sm text-muted-foreground"><strong>Latin Name:</strong> <em>{diagnosis.identification.latinName}</em></p>
-                        </div>
-                        <Separator/>
+                    <Separator/>
+                     <div>
+                      <h3 className="font-semibold text-lg flex items-center gap-2"><HeartPulse className="text-primary"/>Health Analysis</h3>
+                      <div className="flex items-center gap-2 mt-2">
+                         {diagnosis.diagnosis.isHealthy ? <CheckCircle className="text-green-500"/> : <XCircle className="text-destructive"/>}
+                         <p className="font-bold text-lg">{diagnosis.diagnosis.isHealthy ? 'Healthy' : 'Potential Issues Detected'}</p>
+                      </div>
+                      <p className="mt-2 text-muted-foreground">{diagnosis.diagnosis.diagnosis}</p>
+                    </div>
+                    
+                    {!diagnosis.diagnosis.isHealthy && (
                          <div>
-                          <h3 className="font-semibold text-lg flex items-center gap-2"><HeartPulse className="text-primary"/>Health Analysis</h3>
-                          <div className="flex items-center gap-2 mt-2">
-                             {diagnosis.diagnosis.isHealthy ? <CheckCircle className="text-green-500"/> : <XCircle className="text-destructive"/>}
-                             <p className="font-bold text-lg">{diagnosis.diagnosis.isHealthy ? 'Healthy' : 'Potential Issues Detected'}</p>
-                          </div>
-                          <p className="mt-2 text-muted-foreground">{diagnosis.diagnosis.diagnosis}</p>
+                            <h3 className="font-semibold text-lg">Suggested Treatment</h3>
+                            <p className="mt-2 text-muted-foreground">{diagnosis.diagnosis.treatment}</p>
                         </div>
-                        
-                        {!diagnosis.diagnosis.isHealthy && (
-                             <div>
-                                <h3 className="font-semibold text-lg">Suggested Treatment</h3>
-                                <p className="mt-2 text-muted-foreground">{diagnosis.diagnosis.treatment}</p>
-                            </div>
-                        )}
-                      </>
                     )}
-                    <Button onClick={handleRetake} variant="outline" className="w-full mt-4">Start New Diagnosis</Button>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+                  </>
+                )}
+                <Button onClick={handleRetake} variant="outline" className="w-full mt-4">Start New Diagnosis</Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
