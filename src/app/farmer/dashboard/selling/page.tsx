@@ -3,14 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
   Download,
   MoreHorizontal,
   PlusCircle,
@@ -36,7 +28,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Select,
   SelectContent,
@@ -45,6 +36,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import Image from 'next/image';
 
 type Sale = {
   id: string;
@@ -104,7 +97,7 @@ export default function SellingPage() {
         (formData.get('imageUrl') as string) ||
         `https://picsum.photos/seed/${(
           formData.get('cropName') as string
-        ).toLowerCase()}/40/40`,
+        ).toLowerCase()}/400/300`,
     };
 
     const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
@@ -226,69 +219,56 @@ export default function SellingPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Crop</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sales.map((sale) => (
-              <TableRow key={sale.id}>
-                <TableCell className="flex items-center gap-4">
-                  <Avatar>
-                    <AvatarImage src={sale.imageUrl} alt={sale.crop} data-ai-hint="crop photo" />
-                    <AvatarFallback>
-                      <ImageIcon />
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="font-medium">{sale.crop}</span>
-                </TableCell>
-                <TableCell>{sale.quantity}</TableCell>
-                <TableCell>{sale.price}</TableCell>
-                <TableCell>
-                  <Badge
-                    variant={sale.status === 'Sold' ? 'secondary' : 'default'}
-                  >
-                    {sale.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleEditClick(sale)}>
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive"
-                        onClick={() => handleDeleteClick(sale.id)}
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-             {sales.length === 0 && (
-                <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center">
-                        You haven't listed any crops for sale yet.
-                    </TableCell>
-                </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {sales.map((sale) => (
+          <Card key={sale.id} className="flex flex-col">
+            <CardHeader className="p-0">
+                <div className="relative h-48 w-full">
+                    <Image 
+                        src={sale.imageUrl} 
+                        alt={sale.crop} 
+                        fill 
+                        className="object-cover rounded-t-lg"
+                        data-ai-hint="crop photo"
+                    />
+                     <Badge className="absolute top-2 right-2" variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
+                        {sale.status}
+                    </Badge>
+                </div>
+            </CardHeader>
+            <CardContent className="p-4 flex-grow">
+              <h3 className="text-lg font-bold">{sale.crop}</h3>
+              <p className="text-muted-foreground">{sale.quantity}</p>
+              <p className="text-xl font-semibold mt-2">{sale.price}</p>
+            </CardContent>
+            <CardFooter className="p-4 pt-0">
+                <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-full">
+                        <MoreHorizontal className="mr-2 h-4 w-4" />
+                        Manage
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onClick={() => handleEditClick(sale)}>
+                    Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                    className="text-destructive"
+                    onClick={() => handleDeleteClick(sale.id)}
+                    >
+                    Delete
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+                </DropdownMenu>
+            </CardFooter>
+          </Card>
+        ))}
+         {sales.length === 0 && (
+            <div className="md:col-span-2 lg:col-span-3 text-center text-muted-foreground py-24">
+                <p>You haven't listed any crops for sale yet.</p>
+            </div>
+        )}
       </div>
       
       {/* Edit Dialog */}
