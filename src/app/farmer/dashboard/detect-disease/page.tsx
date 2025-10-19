@@ -105,60 +105,64 @@ export default function DetectDiseasePage() {
       <p className="text-muted-foreground">Use your camera to identify crop diseases.</p>
 
       <div className="mt-8 grid md:grid-cols-2 gap-8 items-start">
-        <div className="relative w-full aspect-video border rounded-md bg-muted flex items-center justify-center overflow-hidden">
-          {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin" />}
-          {hasCameraPermission === false && (
-            <Alert variant="destructive" className="m-4">
-              <AlertTitle>Camera Access Required</AlertTitle>
-              <AlertDescription>Please allow camera access to use this feature.</AlertDescription>
-            </Alert>
-          )}
-          <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted hidden={!hasCameraPermission || !!capturedImage} />
-          {capturedImage && <img src={capturedImage} alt="Captured Plant" className="w-full h-full object-cover" />}
-          <canvas ref={canvasRef} className="hidden"></canvas>
-        </div>
-        
-        <div>
-          {!diagnosis && (
-            <>
-              <div className="flex gap-4 mb-8">
-                {!capturedImage ? (
-                  <Button onClick={handleCapture} disabled={!hasCameraPermission}>
-                    <Camera className="mr-2 h-4 w-4" />
-                    Capture Image
-                  </Button>
-                ) : (
-                  <>
-                    <Button onClick={handleRetake}>
-                      <RefreshCw className="mr-2 h-4 w-4" />
-                      Retake
-                    </Button>
-                    <Button onClick={handleDiagnose} disabled={isLoading}>
-                      {isLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <HeartPulse className="mr-2 h-4 w-4" />
-                      )}
-                      Diagnose
-                    </Button>
-                  </>
-                )}
-              </div>
-               {isLoading && (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="animate-spin h-5 w-5" />
-                    <p>Analyzing image... This may take a moment.</p>
-                </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Camera</CardTitle>
+            <CardDescription>Position the plant's leaf in the frame and capture an image.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="relative w-full aspect-video border rounded-md bg-muted flex items-center justify-center overflow-hidden">
+              {hasCameraPermission === null && <Loader2 className="h-8 w-8 animate-spin" />}
+              {hasCameraPermission === false && (
+                <Alert variant="destructive" className="m-4">
+                  <AlertTitle>Camera Access Required</AlertTitle>
+                  <AlertDescription>Please allow camera access to use this feature.</AlertDescription>
+                </Alert>
               )}
-            </>
-          )}
-          
-          {diagnosis && (
-             <Card>
-              <CardHeader>
-                <CardTitle>Diagnosis Result</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+              <video ref={videoRef} className="w-full h-full object-cover" autoPlay playsInline muted hidden={!hasCameraPermission || !!capturedImage} />
+              {capturedImage && <img src={capturedImage} alt="Captured Plant" className="w-full h-full object-cover" />}
+              <canvas ref={canvasRef} className="hidden"></canvas>
+            </div>
+            <div className="flex gap-4 mt-4">
+              {!capturedImage ? (
+                <Button onClick={handleCapture} disabled={!hasCameraPermission} className="w-full">
+                  <Camera className="mr-2 h-4 w-4" />
+                  Capture Image
+                </Button>
+              ) : (
+                <>
+                  <Button onClick={handleRetake} variant="outline" className="w-full">
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Retake
+                  </Button>
+                  <Button onClick={handleDiagnose} disabled={isLoading} className="w-full">
+                    {isLoading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <HeartPulse className="mr-2 h-4 w-4" />
+                    )}
+                    Diagnose
+                  </Button>
+                </>
+              )}
+            </div>
+             {isLoading && (
+              <div className="flex items-center gap-2 text-muted-foreground mt-4">
+                  <Loader2 className="animate-spin h-5 w-5" />
+                  <p>Analyzing image... This may take a moment.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Diagnosis Result</CardTitle>
+             <CardDescription>The AI-powered analysis of your plant's health will appear here.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 min-h-[400px]">
+            {diagnosis ? (
+               <>
                 {!diagnosis.identification.isPlant ? (
                   <Alert variant="destructive">
                     <XCircle className="h-4 w-4" />
@@ -191,10 +195,14 @@ export default function DetectDiseasePage() {
                   </>
                 )}
                 <Button onClick={handleRetake} variant="outline" className="w-full mt-4">Start New Diagnosis</Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+              </>
+            ) : !isLoading && (
+                <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-10">
+                    <p>Results will be displayed here after diagnosis.</p>
+                </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
