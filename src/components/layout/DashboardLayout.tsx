@@ -53,7 +53,7 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
     }
   }, [user, loading, userRole, router, isClient]);
 
-  if (loading || !user || !isClient) {
+  if ((loading || !user) && isClient) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -62,6 +62,10 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
         </div>
       </div>
     );
+  }
+
+  if (!user) {
+    return null; // Don't render anything on the server if user is not available yet
   }
 
   return (
