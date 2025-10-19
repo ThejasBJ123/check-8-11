@@ -112,9 +112,10 @@ export default function CropDataPage() {
   const { user } = useAuth();
 
   useEffect(() => {
+    if (!user?.name) return;
     try {
       const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
-      const userTests = allTests.filter((test: SoilTest) => test.farmerName === user?.name);
+      const userTests = allTests.filter((test: SoilTest) => test.farmerName === user.name);
       setSoilTests(userTests);
     } catch (error) {
       console.error("Could not load soil tests from local storage", error);
@@ -454,27 +455,35 @@ export default function CropDataPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {soilTests.map((test) => (
-                  <TableRow key={test.id}>
-                    <TableCell>{test.id}</TableCell>
-                    <TableCell>{test.date}</TableCell>
-                    <TableCell>{test.ph}</TableCell>
-                    <TableCell>{test.nitrogen} kg/ha</TableCell>
-                    <TableCell>{test.phosphorus} kg/ha</TableCell>
-                    <TableCell>{test.potassium} kg/ha</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleViewSoilTest(test)}>View Full Report</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDownloadPdf(test.id)}>Download PDF</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                {soilTests.length > 0 ? (
+                  soilTests.map((test) => (
+                    <TableRow key={test.id}>
+                      <TableCell>{test.id}</TableCell>
+                      <TableCell>{test.date}</TableCell>
+                      <TableCell>{test.ph}</TableCell>
+                      <TableCell>{test.nitrogen} kg/ha</TableCell>
+                      <TableCell>{test.phosphorus} kg/ha</TableCell>
+                      <TableCell>{test.potassium} kg/ha</TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleViewSoilTest(test)}>View Full Report</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDownloadPdf(test.id)}>Download PDF</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center">
+                      You haven't uploaded any soil tests yet.
                     </TableCell>
                   </TableRow>
-                ))}
+                )}
               </TableBody>
             </Table>
           </div>
