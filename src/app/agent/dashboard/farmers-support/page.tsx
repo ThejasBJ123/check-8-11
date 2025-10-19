@@ -1,20 +1,50 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Download, Search, MoreHorizontal } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const farmers = [
-  { id: 'FARM001', name: 'Anusha Kumari', contact: '9876543210', crop: 'Tomatoes', status: 'Active' },
-  { id: 'FARM002', name: 'Balaji Reddy', contact: '9876543211', crop: 'Potatoes', status: 'Active' },
-  { id: 'FARM003', name: 'Chandra Mohan', contact: '9876543212', crop: 'Onions', status: 'Inactive' },
-];
+type Farmer = {
+  id: string;
+  name: string;
+  email: string;
+  location: string;
+  crop: string;
+};
 
 export default function FarmersSupportPage() {
+  const [farmers, setFarmers] = useState<Farmer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    try {
+      const storedFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
+      const formattedFarmers = storedFarmers.map((f: any, index: number) => ({
+        id: `FARM${String(index + 1).padStart(3, '0')}`,
+        name: f.name,
+        email: f.email,
+        location: f.location,
+        crop: f.crop || 'Not set',
+      }));
+      setFarmers(formattedFarmers);
+    } catch (error) {
+      console.error("Could not load farmers from local storage", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const filteredFarmers = farmers.filter(farmer => 
+    farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    farmer.id.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
@@ -31,7 +61,12 @@ export default function FarmersSupportPage() {
       <div className="mb-4">
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search by name or ID..." className="pl-8 w-full max-w-sm" />
+          <Input 
+            placeholder="Search by name or ID..." 
+            className="pl-8 w-full max-w-sm" 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
       </div>
 
@@ -41,39 +76,52 @@ export default function FarmersSupportPage() {
             <TableRow>
               <TableHead>Farmer ID</TableHead>
               <TableHead>Name</TableHead>
-              <TableHead>Contact</TableHead>
-              <TableHead>Crop</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Primary Crop</TableHead>
+              <TableHead>Location</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {farmers.map((farmer) => (
-              <TableRow key={farmer.id}>
-                <TableCell>{farmer.id}</TableCell>
-                <TableCell>{farmer.name}</TableCell>
-                <TableCell>{farmer.contact}</TableCell>
-                <TableCell>{farmer.crop}</TableCell>
-                <TableCell>
-                  <Badge variant={farmer.status === 'Active' ? 'default' : 'secondary'}>
-                    {farmer.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>View Profile</DropdownMenuItem>
-                      <DropdownMenuItem>Send Reminder</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+            {loading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-32" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-40" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                  <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+                </TableRow>
+              ))
+            ) : filteredFarmers.length > 0 ? (
+              filteredFarmers.map((farmer) => (
+                <TableRow key={farmer.id}>
+                  <TableCell>{farmer.id}</TableCell>
+                  <TableCell>{farmer.name}</TableCell>
+                  <TableCell>{farmer.email}</TableCell>
+                  <TableCell>{farmer.crop}</TableCell>
+                  <TableCell>{farmer.location}</TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem>View Profile</DropdownMenuItem>
+                        <DropdownMenuItem>Send Reminder</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={6} className="text-center h-24">No farmers found.</TableCell>
               </TableRow>
-            ))}
+            )}
           </TableBody>
         </Table>
       </div>

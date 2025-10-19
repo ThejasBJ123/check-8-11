@@ -18,6 +18,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [location, setLocation] = useState('');
+  const [crop, setCrop] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { register } = useAuth();
   const router = useRouter();
@@ -25,8 +26,8 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 8) {
-        toast({ title: "Registration Error", description: "Password must be at least 8 characters long.", variant: "destructive" });
+    if (password.length < 6) { // Firebase requires at least 6 characters
+        toast({ title: "Registration Error", description: "Password must be at least 6 characters long.", variant: "destructive" });
         return;
     }
     if (password !== confirmPassword) {
@@ -36,7 +37,7 @@ export default function RegisterPage() {
 
     setIsLoading(true);
     try {
-      await register({ name, email, password, location });
+      await register({ name, email, password, location, crop });
       toast({
         title: 'Registration Successful',
         description: 'You can now log in with your credentials.',
@@ -76,15 +77,19 @@ export default function RegisterPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+              <Input id="password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm-password">Confirm Password</Label>
               <Input id="confirm-password" type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
              <div className="space-y-2">
-              <Label htmlFor="location">Location (Optional)</Label>
-              <Input id="location" placeholder="e.g., City, State" value={location} onChange={(e) => setLocation(e.target.value)} />
+              <Label htmlFor="location">Location</Label>
+              <Input id="location" placeholder="e.g., City, State" value={location} onChange={(e) => setLocation(e.target.value)} required />
+            </div>
+             <div className="space-y-2">
+              <Label htmlFor="crop">Primary Crop</Label>
+              <Input id="crop" placeholder="e.g., Tomatoes" value={crop} onChange={(e) => setCrop(e.target.value)} required />
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Create Account'}
