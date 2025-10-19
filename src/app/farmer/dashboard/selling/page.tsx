@@ -225,7 +225,7 @@ export default function SellingPage() {
             <CardHeader className="p-0">
                 <div className="relative h-48 w-full">
                     <Image 
-                        src={sale.imageUrl} 
+                        src={sale.imageUrl.startsWith("https://") ? sale.imageUrl : "https://picsum.photos/seed/placeholder/400/300"} 
                         alt={sale.crop} 
                         fill 
                         className="object-cover rounded-t-lg"
