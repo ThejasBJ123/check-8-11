@@ -80,7 +80,7 @@ export default function FarmerDashboardPage() {
             <CardHeader>
                 <CardTitle>Current Crop Status</CardTitle>
                 <CardDescription>Your primary crop progress</CardDescription>
-            </Header>
+            </CardHeader>
             <CardContent>
                 <div className="flex justify-between items-center">
                     <div>
