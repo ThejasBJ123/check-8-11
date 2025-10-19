@@ -3,7 +3,6 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter }
 import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown, Cloudy, CloudRain, CloudSun, LineChart as LineChartIcon, CloudLightning, SunDim, Snowflake, LocateFixed } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
-import { Camera } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from "@/hooks/useAuth";
 import { useState, useEffect, useCallback } from "react";
@@ -150,13 +149,6 @@ export default function FarmerDashboardPage() {
     getPreciseLocation();
 
   }, [user, getPreciseLocation]);
-
-  const handleCameraClick = () => {
-    toast({
-      title: "Feature not available",
-      description: "Crop disease detection via camera is coming soon!",
-    });
-  };
   
   const CurrentWeatherIcon = weatherData ? weatherIconMap[weatherData.current.condition] : Cloudy;
   const weeklyForecast = weatherData?.weekly.map(day => ({
@@ -397,17 +389,6 @@ export default function FarmerDashboardPage() {
           </CardFooter>
         </Card>
       </div>
-
-       <Button
-        onClick={handleCameraClick}
-        className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-lg"
-        size="icon"
-      >
-        <Camera className="h-8 w-8" />
-        <span className="sr-only">Detect Disease</span>
-      </Button>
     </div>
   );
 }
-
-    

@@ -1,7 +1,9 @@
 'use client';
 
 import { DashboardLayout, type NavItem } from '@/components/layout/DashboardLayout';
-import { Home, ShoppingCart, ShoppingBag, BarChart3, Lightbulb, User } from 'lucide-react';
+import { Home, ShoppingCart, ShoppingBag, BarChart3, Lightbulb, User, Camera, Bot } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const navItems: NavItem[] = [
   { href: '/farmer/dashboard', label: 'Home', icon: Home },
@@ -17,9 +19,44 @@ export default function FarmerDashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { toast } = useToast();
+
+  const handleCameraClick = () => {
+    toast({
+      title: "Feature not available",
+      description: "Crop disease detection via camera is coming soon!",
+    });
+  };
+
+  const handleChatClick = () => {
+    toast({
+      title: "Feature not available",
+      description: "AI chat support is coming soon!",
+    });
+  };
+  
   return (
     <DashboardLayout navItems={navItems} userRole="Farmer">
       {children}
+       <div className="fixed bottom-6 right-6 flex flex-col gap-4">
+        <Button
+          onClick={handleChatClick}
+          className="h-16 w-16 rounded-full shadow-lg"
+          size="icon"
+          variant="outline"
+        >
+          <Bot className="h-8 w-8" />
+          <span className="sr-only">AI Chat Support</span>
+        </Button>
+        <Button
+          onClick={handleCameraClick}
+          className="h-16 w-16 rounded-full shadow-lg"
+          size="icon"
+        >
+          <Camera className="h-8 w-8" />
+          <span className="sr-only">Detect Disease</span>
+        </Button>
+      </div>
     </DashboardLayout>
   );
 }
