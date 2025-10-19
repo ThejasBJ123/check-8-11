@@ -3,6 +3,7 @@ import type { User } from '@/contexts/AuthContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 import {
   SidebarProvider,
@@ -21,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Logo } from '../common/Logo';
-import { Bell, LogOut, User as UserIcon } from 'lucide-react';
+import { Bell, LogOut, User as UserIcon, CheckCircle } from 'lucide-react';
 
 export type NavItem = {
   href: string;
@@ -41,10 +42,8 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading) {
-      if (!user || user.role !== userRole) {
-        router.push('/login');
-      }
+    if (!loading && (!user || user.role !== userRole)) {
+      router.push('/login');
     }
   }, [user, loading, userRole, router]);
 
@@ -58,6 +57,8 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
       </div>
     );
   }
+  
+  const profileLink = `/${userRole.toLowerCase()}/dashboard/profile`;
 
   return (
     <SidebarProvider>
@@ -86,10 +87,37 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
           <header className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 sm:py-4">
             <SidebarTrigger className="md:hidden" />
             <div className="flex-1" />
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <Bell className="h-5 w-5" />
-              <span className="sr-only">Notifications</span>
-            </Button>
+             <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full">
+                  <Bell className="h-5 w-5" />
+                  <span className="sr-only">Notifications</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle className="h-5 w-5 text-green-500 mt-1" />
+                    <div>
+                      <p className="font-semibold">New crop added</p>
+                      <p className="text-xs text-muted-foreground">Your Tomato crop has been successfully added to your records.</p>
+                    </div>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                 <DropdownMenuItem>
+                  <div className="flex items-start gap-3">
+                    <Bell className="h-5 w-5 text-blue-500 mt-1" />
+                    <div>
+                      <p className="font-semibold">AI Suggestion Ready</p>
+                      <p className="text-xs text-muted-foreground">We have new fertilizer recommendations for your farm.</p>
+                    </div>
+                  </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -108,9 +136,11 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
-                  <UserIcon className="mr-2 h-4 w-4" />
-                  <span>Profile</span>
+                <DropdownMenuItem asChild>
+                  <Link href={profileLink}>
+                    <UserIcon className="mr-2 h-4 w-4" />
+                    <span>Profile</span>
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout}>
