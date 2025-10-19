@@ -39,21 +39,16 @@ type DashboardLayoutProps = {
 export function DashboardLayout({ children, navItems, userRole }: DashboardLayoutProps) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
-  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    if (!loading && isClient) {
+    if (!loading) {
       if (!user || user.role !== userRole) {
         router.push('/login');
       }
     }
-  }, [user, loading, userRole, router, isClient]);
+  }, [user, loading, userRole, router]);
 
-  if (!isClient || loading) {
+  if (loading || !user) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -62,10 +57,6 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
         </div>
       </div>
     );
-  }
-
-  if (!user) {
-    return null; // Don't render anything if user is not available
   }
 
   return (
