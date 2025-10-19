@@ -1,6 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import Image from 'next/image';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from 'recharts';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -10,7 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Download, MoreHorizontal, PlusCircle, Upload } from 'lucide-react';
+import {
+  Download,
+  MoreHorizontal,
+  PlusCircle,
+  Upload,
+  Image as ImageIcon,
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,14 +48,25 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 
-const initialCrops = [
+type Crop = {
+  id: string;
+  name: string;
+  plantingDate: string;
+  growthStage: 'Seedling' | 'Vegetative' | 'Flowering' | 'Harvest' | 'Start';
+  diseaseHistory: string;
+  imageUrl: string;
+};
+
+const initialCrops: Crop[] = [
   {
     id: 'CROP001',
     name: 'Tomatoes',
     plantingDate: '2023-10-01',
     growthStage: 'Flowering',
     diseaseHistory: 'None',
+    imageUrl: 'https://picsum.photos/seed/tomato/400/400',
   },
   {
     id: 'CROP002',
@@ -46,6 +74,15 @@ const initialCrops = [
     plantingDate: '2023-09-15',
     growthStage: 'Vegetative',
     diseaseHistory: 'Early Blight (Resolved)',
+    imageUrl: 'https://picsum.photos/seed/potato/400/400',
+  },
+  {
+    id: 'CROP003',
+    name: 'Ragi',
+    plantingDate: '2023-10-20',
+    growthStage: 'Start',
+    diseaseHistory: 'no',
+    imageUrl: 'https://picsum.photos/seed/ragi/400/400',
   },
 ];
 
@@ -54,22 +91,72 @@ const soilTests = [
 ];
 
 export default function CropDataPage() {
-  const [crops, setCrops] = useState(initialCrops);
-  const [open, setOpen] = useState(false);
+  const [crops, setCrops] = useState<Crop[]>(initialCrops);
+  const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
+  const [isAddOpen, setAddOpen] = useState(false);
+  const [isEditOpen, setEditOpen] = useState(false);
+  const [isViewOpen, setViewOpen] = useState(false);
+  const { toast } = useToast();
 
-  const handleAddCrop = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleAddOrEditCrop = (
+    event: React.FormEvent<HTMLFormElement>,
+    cropId?: string
+  ) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    const newCrop = {
-      id: `CROP${String(crops.length + 1).padStart(3, '0')}`,
+    const cropData = {
       name: formData.get('cropName') as string,
       plantingDate: formData.get('plantingDate') as string,
-      growthStage: formData.get('growthStage') as string,
+      growthStage: formData.get('growthStage') as Crop['growthStage'],
       diseaseHistory: formData.get('diseaseHistory') as string,
+      imageUrl: formData.get('imageUrl') as string || `https://picsum.photos/seed/${formData.get('cropName')}/400/400`,
     };
-    setCrops([...crops, newCrop]);
-    setOpen(false); // Close the dialog
+
+    if (cropId) {
+      // Editing
+      setCrops(
+        crops.map((c) => (c.id === cropId ? { ...c, ...cropData } : c))
+      );
+      toast({ title: 'Crop Updated', description: `${cropData.name} has been updated.` });
+      setEditOpen(false);
+    } else {
+      // Adding
+      const newCrop = {
+        id: `CROP${String(crops.length + 1).padStart(3, '0')}`,
+        ...cropData,
+      };
+      setCrops([...crops, newCrop]);
+      toast({ title: 'Crop Added', description: `${newCrop.name} has been added.` });
+      setAddOpen(false);
+    }
   };
+
+  const handleViewDetails = (crop: Crop) => {
+    setSelectedCrop(crop);
+    setViewOpen(true);
+  };
+
+  const handleEdit = (crop: Crop) => {
+    setSelectedCrop(crop);
+    setEditOpen(true);
+  };
+
+  const handleDownloadHistory = (cropName: string) => {
+    toast({
+      title: 'Download Started',
+      description: `Downloading history for ${cropName}.`,
+    });
+    // In a real app, this would trigger a file download.
+  };
+
+  const growthStageData = useMemo(() => {
+    const stageCounts = crops.reduce((acc, crop) => {
+      acc[crop.growthStage] = (acc[crop.growthStage] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(stageCounts).map(([name, count]) => ({ name, count }));
+  }, [crops]);
 
   return (
     <div>
@@ -83,7 +170,7 @@ export default function CropDataPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={isAddOpen} onOpenChange={setAddOpen}>
             <DialogTrigger asChild>
               <Button>
                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -97,31 +184,27 @@ export default function CropDataPage() {
                   Enter the details for your new crop. Click save when you&apos;re done.
                 </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleAddCrop}>
+              <form onSubmit={handleAddOrEditCrop}>
                 <div className="grid gap-4 py-4">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="cropName" className="text-right">
-                      Crop Name
-                    </Label>
+                    <Label htmlFor="cropName" className="text-right">Name</Label>
                     <Input id="cropName" name="cropName" className="col-span-3" required />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="plantingDate" className="text-right">
-                      Planting Date
-                    </Label>
+                    <Label htmlFor="plantingDate" className="text-right">Planting Date</Label>
                     <Input id="plantingDate" name="plantingDate" type="date" className="col-span-3" required/>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="growthStage" className="text-right">
-                      Growth Stage
-                    </Label>
+                    <Label htmlFor="growthStage" className="text-right">Growth Stage</Label>
                     <Input id="growthStage" name="growthStage" className="col-span-3" required />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="diseaseHistory" className="text-right">
-                      Disease History
-                    </Label>
+                    <Label htmlFor="diseaseHistory" className="text-right">Disease History</Label>
                     <Input id="diseaseHistory" name="diseaseHistory" className="col-span-3" />
+                  </div>
+                   <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="imageUrl" className="text-right">Image URL</Label>
+                    <Input id="imageUrl" name="imageUrl" className="col-span-3" placeholder="Optional image URL"/>
                   </div>
                 </div>
                 <DialogFooter>
@@ -133,7 +216,6 @@ export default function CropDataPage() {
               </form>
             </DialogContent>
           </Dialog>
-
           <Button variant="outline">
             <Download className="mr-2 h-4 w-4" />
             Export All Data
@@ -150,6 +232,7 @@ export default function CropDataPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Image</TableHead>
                   <TableHead>Crop ID</TableHead>
                   <TableHead>Crop Name</TableHead>
                   <TableHead>Planting Date</TableHead>
@@ -161,24 +244,26 @@ export default function CropDataPage() {
               <TableBody>
                 {crops.map((crop) => (
                   <TableRow key={crop.id}>
+                    <TableCell>
+                      <Avatar>
+                        <AvatarImage src={crop.imageUrl} alt={crop.name} data-ai-hint="crop photo" />
+                        <AvatarFallback><ImageIcon /></AvatarFallback>
+                      </Avatar>
+                    </TableCell>
                     <TableCell>{crop.id}</TableCell>
                     <TableCell>{crop.name}</TableCell>
                     <TableCell>{crop.plantingDate}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{crop.growthStage}</Badge>
-                    </TableCell>
+                    <TableCell><Badge variant="secondary">{crop.growthStage}</Badge></TableCell>
                     <TableCell>{crop.diseaseHistory}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
+                          <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>View Details</DropdownMenuItem>
-                          <DropdownMenuItem>Edit</DropdownMenuItem>
-                          <DropdownMenuItem>Download History</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewDetails(crop)}>View Details</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEdit(crop)}>Edit</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDownloadHistory(crop.name)}>Download History</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -189,13 +274,29 @@ export default function CropDataPage() {
           </div>
         </CardContent>
       </Card>
+      
+      <Card className="mb-8">
+        <CardHeader><CardTitle>Growth Stage Distribution</CardTitle></CardHeader>
+        <CardContent>
+          <div className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={growthStageData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis allowDecimals={false} />
+                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
+                <Legend />
+                <Bar dataKey="count" fill="hsl(var(--primary))" name="Number of Crops" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Soil Test History</CardTitle>
-          <Button variant="outline">
-            <Upload className="mr-2 h-4 w-4" /> Upload New Test
-          </Button>
+          <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload New Test</Button>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border">
@@ -215,15 +316,11 @@ export default function CropDataPage() {
                     <TableCell>{test.id}</TableCell>
                     <TableCell>{test.date}</TableCell>
                     <TableCell>{test.ph}</TableCell>
-                    <TableCell>
-                      <Badge>{test.nitrogen}</Badge>
-                    </TableCell>
+                    <TableCell><Badge>{test.nitrogen}</Badge></TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
+                          <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem>View Full Report</DropdownMenuItem>
@@ -238,6 +335,69 @@ export default function CropDataPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Edit Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Edit Crop</DialogTitle>
+            <DialogDescription>Update the details for {selectedCrop?.name}.</DialogDescription>
+          </DialogHeader>
+          {selectedCrop && (
+            <form onSubmit={(e) => handleAddOrEditCrop(e, selectedCrop.id)}>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="edit-cropName" className="text-right">Name</Label>
+                  <Input id="edit-cropName" name="cropName" defaultValue={selectedCrop.name} className="col-span-3" required />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="edit-plantingDate" className="text-right">Planting Date</Label>
+                  <Input id="edit-plantingDate" name="plantingDate" type="date" defaultValue={selectedCrop.plantingDate} className="col-span-3" required />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="edit-growthStage" className="text-right">Growth Stage</Label>
+                  <Input id="edit-growthStage" name="growthStage" defaultValue={selectedCrop.growthStage} className="col-span-3" required />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="edit-diseaseHistory" className="text-right">Disease History</Label>
+                  <Input id="edit-diseaseHistory" name="diseaseHistory" defaultValue={selectedCrop.diseaseHistory} className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="edit-imageUrl" className="text-right">Image URL</Label>
+                    <Input id="edit-imageUrl" name="imageUrl" defaultValue={selectedCrop.imageUrl} className="col-span-3"/>
+                </div>
+              </div>
+              <DialogFooter>
+                <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
+                <Button type="submit">Save Changes</Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* View Details Dialog */}
+      <Dialog open={isViewOpen} onOpenChange={setViewOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{selectedCrop?.name}</DialogTitle>
+            <DialogDescription>Crop ID: {selectedCrop?.id}</DialogDescription>
+          </DialogHeader>
+          {selectedCrop && (
+             <div className="space-y-4">
+                <div className="relative h-60 w-full">
+                    <Image src={selectedCrop.imageUrl} alt={selectedCrop.name} fill className="rounded-md object-cover" data-ai-hint="crop photo" />
+                </div>
+                <p><strong>Planting Date:</strong> {selectedCrop.plantingDate}</p>
+                <p><strong>Growth Stage:</strong> <Badge variant="outline">{selectedCrop.growthStage}</Badge></p>
+                <p><strong>Disease History:</strong> {selectedCrop.diseaseHistory}</p>
+            </div>
+          )}
+           <DialogFooter>
+                <Button onClick={() => setViewOpen(false)}>Close</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
