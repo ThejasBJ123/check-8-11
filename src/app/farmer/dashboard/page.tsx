@@ -90,13 +90,13 @@ export default function FarmerDashboardPage() {
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [locationUsed, setLocationUsed] = useState<string | null>(null);
 
-  const fetchWeather = useCallback(async (location: string) => {
+  const fetchWeather = useCallback(async (location: string, type: 'precise' | 'profile') => {
     setWeatherLoading(true);
     setWeatherData(null);
     try {
       const data = await weatherForecast({ location });
       setWeatherData(data);
-      setLocationUsed(location);
+      setLocationUsed(type === 'precise' ? "your precise location" : location);
     } catch (error) {
       console.error("Failed to fetch weather data", error);
       toast({ title: "Weather Error", description: "Could not fetch weather data.", variant: "destructive" });
@@ -106,17 +106,25 @@ export default function FarmerDashboardPage() {
   }, [toast]);
 
   const getPreciseLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      toast({ title: "Location Error", description: "Geolocation is not supported by your browser."});
+      if (user?.location) {
+        fetchWeather(user.location, 'profile');
+      }
+      return;
+    }
+    
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        fetchWeather(`${latitude},${longitude}`);
+        fetchWeather(`${latitude},${longitude}`, 'precise');
       },
       (error) => {
         console.error("Geolocation error:", error);
         toast({ title: "Location Error", description: "Could not get your precise location. Falling back to profile location.", variant: "destructive"});
         // Fallback to user's profile location if it exists
         if (user?.location) {
-          fetchWeather(user.location);
+          fetchWeather(user.location, 'profile');
         } else {
             setWeatherLoading(false);
         }
@@ -138,7 +146,7 @@ export default function FarmerDashboardPage() {
       console.error("Failed to load dashboard data from localStorage", error);
     }
     
-    // Automatically try to get precise location first
+    // Initial weather fetch logic
     getPreciseLocation();
 
   }, [user, getPreciseLocation]);
@@ -185,7 +193,7 @@ export default function FarmerDashboardPage() {
              <div className="flex justify-between items-start">
                 <div>
                     <CardTitle>Weather Forecast</CardTitle>
-                    <CardDescription>Results for {locationUsed ? "your precise location" : (user?.location || "your location")}</CardDescription>
+                    <CardDescription>Results for {locationUsed || (user?.location || "your location")}</CardDescription>
                 </div>
                 <Button variant="outline" size="sm" onClick={getPreciseLocation}>
                     <LocateFixed className="mr-2 h-4 w-4"/>
@@ -401,3 +409,5 @@ export default function FarmerDashboardPage() {
     </div>
   );
 }
+
+    
