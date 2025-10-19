@@ -54,6 +54,7 @@ import { useAuth } from '@/hooks/useAuth';
 
 type Crop = {
   id: string;
+  farmerName: string;
   name: string;
   plantingDate: string;
   growthStage: 'Seedling' | 'Vegetative' | 'Flowering' | 'Harvest' | 'Start';
@@ -71,35 +72,9 @@ type SoilTest = {
   potassium: number;
 };
 
-const initialCrops: Crop[] = [
-  {
-    id: 'CROP001',
-    name: 'Tomatoes',
-    plantingDate: '2023-10-01',
-    growthStage: 'Flowering',
-    diseaseHistory: 'None',
-    imageUrl: 'https://picsum.photos/seed/tomato/400/400',
-  },
-  {
-    id: 'CROP002',
-    name: 'Potatoes',
-    plantingDate: '2023-09-15',
-    growthStage: 'Vegetative',
-    diseaseHistory: 'Early Blight (Resolved)',
-    imageUrl: 'https://picsum.photos/seed/potato/400/400',
-  },
-  {
-    id: 'CROP003',
-    name: 'Ragi',
-    plantingDate: '2023-10-20',
-    growthStage: 'Start',
-    diseaseHistory: 'no',
-    imageUrl: 'https://picsum.photos/seed/ragi/400/400',
-  },
-];
 
 export default function CropDataPage() {
-  const [crops, setCrops] = useState<Crop[]>(initialCrops);
+  const [crops, setCrops] = useState<Crop[]>([]);
   const [soilTests, setSoilTests] = useState<SoilTest[]>([]);
   const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
   const [selectedTest, setSelectedTest] = useState<SoilTest | null>(null);
@@ -114,13 +89,26 @@ export default function CropDataPage() {
   useEffect(() => {
     if (!user?.name) return;
     try {
+      const allCrops = JSON.parse(localStorage.getItem('agri-crops') || '[]');
+      const userCrops = allCrops.filter((crop: Crop) => crop.farmerName === user.name);
+      setCrops(userCrops);
+      
       const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
       const userTests = allTests.filter((test: SoilTest) => test.farmerName === user.name);
       setSoilTests(userTests);
     } catch (error) {
-      console.error("Could not load soil tests from local storage", error);
+      console.error("Could not load data from local storage", error);
     }
   }, [user]);
+
+  const updateLocalStorage = (storageKey: string, data: any[]) => {
+     try {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+    } catch (error) {
+      console.error(`Failed to save to ${storageKey}`, error);
+      toast({ title: "Error", description: "Could not save changes.", variant: "destructive" });
+    }
+  };
 
 
   const handleAddOrEditCrop = (
@@ -128,29 +116,36 @@ export default function CropDataPage() {
     cropId?: string
   ) => {
     event.preventDefault();
+    if (!user) return;
+    
     const formData = new FormData(event.currentTarget);
     const cropData = {
       name: formData.get('cropName') as string,
       plantingDate: formData.get('plantingDate') as string,
       growthStage: formData.get('growthStage') as Crop['growthStage'],
       diseaseHistory: formData.get('diseaseHistory') as string,
-      imageUrl: formData.get('imageUrl') as string || `https://picsum.photos/seed/${formData.get('cropName')}/400/400`,
+      imageUrl: formData.get('imageUrl') as string || `https://picsum.photos/seed/${(formData.get('cropName') as string).toLowerCase()}/400/400`,
+      farmerName: user.name,
     };
+
+    const allCrops = JSON.parse(localStorage.getItem('agri-crops') || '[]');
 
     if (cropId) {
       // Editing
-      setCrops(
-        crops.map((c) => (c.id === cropId ? { ...c, ...cropData } : c))
-      );
+      const updatedAllCrops = allCrops.map((c: Crop) => (c.id === cropId ? { ...c, ...cropData } : c));
+      updateLocalStorage('agri-crops', updatedAllCrops);
+      setCrops(updatedAllCrops.filter((c: Crop) => c.farmerName === user.name));
       toast({ title: 'Crop Updated', description: `${cropData.name} has been updated.` });
       setEditOpen(false);
     } else {
       // Adding
       const newCrop = {
-        id: `CROP${String(crops.length + 1).padStart(3, '0')}`,
+        id: `CROP${Date.now()}`,
         ...cropData,
       };
-      setCrops([...crops, newCrop]);
+      const updatedAllCrops = [...allCrops, newCrop];
+      updateLocalStorage('agri-crops', updatedAllCrops);
+      setCrops(prev => [...prev, newCrop]);
       toast({ title: 'Crop Added', description: `${newCrop.name} has been added.` });
       setAddOpen(false);
     }
@@ -307,16 +302,22 @@ export default function CropDataPage() {
           <CardHeader><CardTitle>Growth Stage Distribution</CardTitle></CardHeader>
           <CardContent>
             <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={growthStageData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
-                  <Legend />
-                  <Bar dataKey="count" fill="hsl(var(--primary))" name="Number of Crops" />
-                </BarChart>
-              </ResponsiveContainer>
+             {crops.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={growthStageData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="name" />
+                    <YAxis allowDecimals={false} />
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
+                    <Legend />
+                    <Bar dataKey="count" fill="hsl(var(--primary))" name="Number of Crops" />
+                    </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    No crop data available.
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -364,33 +365,41 @@ export default function CropDataPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {crops.map((crop) => (
-                  <TableRow key={crop.id}>
-                    <TableCell>
-                      <Avatar>
-                        <AvatarImage src={crop.imageUrl} alt={crop.name} data-ai-hint="crop photo" />
-                        <AvatarFallback><ImageIcon /></AvatarFallback>
-                      </Avatar>
-                    </TableCell>
-                    <TableCell>{crop.id}</TableCell>
-                    <TableCell>{crop.name}</TableCell>
-                    <TableCell>{crop.plantingDate}</TableCell>
-                    <TableCell><Badge variant="secondary">{crop.growthStage}</Badge></TableCell>
-                    <TableCell>{crop.diseaseHistory}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleViewDetails(crop)}>View Details</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleEdit(crop)}>Edit</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDownloadHistory(crop.name)}>Download History</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {crops.length > 0 ? (
+                    crops.map((crop) => (
+                    <TableRow key={crop.id}>
+                        <TableCell>
+                        <Avatar>
+                            <AvatarImage src={crop.imageUrl} alt={crop.name} data-ai-hint="crop photo" />
+                            <AvatarFallback><ImageIcon /></AvatarFallback>
+                        </Avatar>
+                        </TableCell>
+                        <TableCell>{crop.id}</TableCell>
+                        <TableCell>{crop.name}</TableCell>
+                        <TableCell>{crop.plantingDate}</TableCell>
+                        <TableCell><Badge variant="secondary">{crop.growthStage}</Badge></TableCell>
+                        <TableCell>{crop.diseaseHistory}</TableCell>
+                        <TableCell className="text-right">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleViewDetails(crop)}>View Details</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEdit(crop)}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDownloadHistory(crop.name)}>Download History</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        </TableCell>
+                    </TableRow>
+                    ))
+                ) : (
+                    <TableRow>
+                        <TableCell colSpan={7} className="h-24 text-center">
+                            You haven't added any crops yet.
+                        </TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </div>
@@ -578,3 +587,5 @@ export default function CropDataPage() {
     </div>
   );
 }
+
+    
