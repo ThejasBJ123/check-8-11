@@ -7,14 +7,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Download, Search, MoreHorizontal, UserPlus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-// Mock data
+// Mock data - in a real app this would come from a database
 const agents = [
-  { id: 'AGENT01', name: 'Rajesh Kumar', email: 'rajesh@example.com', assignedFarmers: 15 },
-  { id: 'AGENT02', name: 'Sunita Sharma', email: 'sunita@example.com', assignedFarmers: 22 },
-  { id: 'AGENT03', name: 'Vikram Singh', email: 'vikram@example.com', assignedFarmers: 18 },
+  { id: 'AGENT01', name: 'Rajesh', email: 'agent@gmail.com', assignedFarmers: 0 },
 ];
 
 export default function AgentsPage() {
+  // In a real app, you'd fetch the number of farmers assigned to this agent
+  // For this demo, assignedFarmers is static.
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">

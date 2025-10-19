@@ -1,14 +1,32 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Users, UserCog, DollarSign, ShoppingBag } from "lucide-react";
 
-const stats = [
-  { title: "Total Farmers", value: "1,254", icon: Users },
-  { title: "Total Agents", value: "78", icon: UserCog },
-  { title: "Total Payments", value: "$89,420", icon: DollarSign },
-  { title: "Total Sales", value: "3,120", icon: ShoppingBag },
-];
-
 export default function AdminDashboardPage() {
+  const [farmerCount, setFarmerCount] = useState(0);
+  const [agentCount, setAgentCount] = useState(0); // Mocked for now
+
+  useEffect(() => {
+    try {
+      const farmersData = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
+      setFarmerCount(farmersData.length);
+      // In a real app, you would fetch agents from a database.
+      // We have one mock agent.
+      setAgentCount(1);
+    } catch (error) {
+      console.error("Failed to load data from localStorage", error);
+    }
+  }, []);
+
+  const stats = [
+    { title: "Total Farmers", value: String(farmerCount), icon: Users },
+    { title: "Total Agents", value: String(agentCount), icon: UserCog },
+    { title: "Total Payments", value: "$89,420", icon: DollarSign }, // Static for now
+    { title: "Total Sales", value: "3,120", icon: ShoppingBag }, // Static for now
+  ];
+  
   return (
     <div>
       <h1 className="font-headline text-3xl font-bold tracking-tight">
