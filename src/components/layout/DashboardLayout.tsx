@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Logo } from '../common/Logo';
-import { Bell, LogOut, User as UserIcon, CheckCircle } from 'lucide-react';
+import { Bell, LogOut, User as UserIcon, CheckCircle, Globe } from 'lucide-react';
 
 export type NavItem = {
   href: string;
@@ -87,6 +87,21 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
           <header className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 sm:py-4">
             <SidebarTrigger className="md:hidden" />
             <div className="flex-1" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full">
+                  <Globe className="h-5 w-5" />
+                  <span className="sr-only">Change language</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Select Language</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>English</DropdownMenuItem>
+                <DropdownMenuItem>हिन्दी (Hindi)</DropdownMenuItem>
+                <DropdownMenuItem>ಕನ್ನಡ (Kannada)</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">

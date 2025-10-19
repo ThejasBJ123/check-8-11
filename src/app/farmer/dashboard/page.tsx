@@ -1,6 +1,6 @@
 'use client';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText } from "lucide-react";
+import { TrendingUp, TestTube2, Lightbulb, Sun, Wind, Droplets, Coins, FileText, ArrowUp, ArrowDown } from "lucide-react";
 import Link from "next/link";
 import { Button } from '@/components/ui/button';
 import { Camera } from 'lucide-react';
@@ -8,7 +8,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from "@/hooks/useAuth";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 type Sale = {
   id: string;
@@ -31,6 +32,12 @@ const overviewCards = [
   { title: "Market Prices", description: "Check live crop prices", icon: TrendingUp, href: "/farmer/dashboard/buying" },
   { title: "Soil Test Results", description: "View your latest soil analysis", icon: TestTube2, href: "/farmer/dashboard/crop-data" },
   { title: "AI Suggestions", description: "Get smart farming advice", icon: Lightbulb, href: "/farmer/dashboard/ai-tools" },
+];
+
+const trendingCrops = [
+    { name: 'Tomatoes', price: '₹2,500/quintal', change: '+2.5%', status: 'up' },
+    { name: 'Potatoes', price: '₹1,800/quintal', change: '-1.2%', status: 'down' },
+    { name: 'Onions', price: '₹3,200/quintal', change: '+5.0%', status: 'up' },
 ];
 
 export default function FarmerDashboardPage() {
@@ -116,21 +123,35 @@ export default function FarmerDashboardPage() {
           </CardContent>
         </Card>
         <Card className="lg:col-span-2">
-            <CardHeader>
-                <CardTitle>Current Crop Status</CardTitle>
-                <CardDescription>Your primary crop progress</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex justify-between items-center">
-                    <div>
-                        <p className="font-bold text-lg">Tomatoes</p>
-                        <p className="text-muted-foreground">Vegetative Stage</p>
-                    </div>
-                    <Button asChild>
-                        <Link href="/farmer/dashboard/crop-data">View Details</Link>
-                    </Button>
-                </div>
-            </CardContent>
+          <CardHeader>
+            <CardTitle>Trending Crops Market Price</CardTitle>
+            <CardDescription>Live prices from your local market.</CardDescription>
+          </CardHeader>
+          <CardContent>
+             <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Crop</TableHead>
+                        <TableHead>Price</TableHead>
+                        <TableHead className="text-right">Change</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {trendingCrops.map(crop => (
+                        <TableRow key={crop.name}>
+                            <TableCell className="font-medium">{crop.name}</TableCell>
+                            <TableCell>{crop.price}</TableCell>
+                            <TableCell className={cn("text-right font-semibold", crop.status === 'up' ? 'text-green-600' : 'text-red-600')}>
+                                <div className="flex items-center justify-end gap-1">
+                                    {crop.status === 'up' ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+                                    {crop.change}
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+          </CardContent>
         </Card>
         
         <Card className="lg:col-span-2">
