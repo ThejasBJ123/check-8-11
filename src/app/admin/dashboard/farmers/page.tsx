@@ -4,9 +4,13 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, Search, MoreHorizontal } from 'lucide-react';
+import { Download, Search, MoreHorizontal, UserPlus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 
 type Farmer = {
   id: string;
@@ -21,8 +25,11 @@ export default function FarmersPage() {
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isAddOpen, setAddOpen] = useState(false);
+  const { register } = useAuth();
+  const { toast } = useToast();
 
-  useEffect(() => {
+  const loadFarmers = () => {
     try {
       const storedFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
       const formattedFarmers = storedFarmers.map((f: any, index: number) => ({
@@ -38,7 +45,48 @@ export default function FarmersPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadFarmers();
   }, []);
+
+  const handleAddFarmer = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const password = formData.get('password') as string;
+    
+    if (password.length < 6) {
+        toast({ title: "Creation Error", description: "Password must be at least 6 characters long.", variant: "destructive" });
+        return;
+    }
+
+    const newFarmer = {
+      name: formData.get('name') as string,
+      email: formData.get('email') as string,
+      password: password,
+      location: formData.get('location') as string,
+      crop: formData.get('crop') as string,
+    };
+    
+    try {
+      await register(newFarmer);
+      toast({
+        title: 'Farmer Created',
+        description: `Account for ${newFarmer.name} has been successfully created.`,
+      });
+      loadFarmers(); // Reload farmers to show the new one
+      setAddOpen(false); // Close the dialog
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+        toast({
+          title: 'Creation Failed',
+          description: errorMessage,
+          variant: 'destructive',
+        });
+    }
+  };
+
 
   const filteredFarmers = farmers.filter(farmer => 
     farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -53,6 +101,48 @@ export default function FarmersPage() {
           <p className="text-muted-foreground">View, edit, and manage farmer data.</p>
         </div>
         <div className="flex gap-2">
+          <Dialog open={isAddOpen} onOpenChange={setAddOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Add New Farmer
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Farmer Account</DialogTitle>
+                <DialogDescription>Enter the details below to create a new login for a farmer.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleAddFarmer}>
+                <div className="grid gap-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input id="name" name="name" required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input id="email" name="email" type="email" required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <Input id="password" name="password" type="password" required minLength={6} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="location">Location</Label>
+                        <Input id="location" name="location" required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="crop">Primary Crop</Label>
+                        <Input id="crop" name="crop" required />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+                    <Button type="submit">Create Farmer</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
           <Button variant="outline">
             <Download className="mr-2 h-4 w-4" />
             Download Data
