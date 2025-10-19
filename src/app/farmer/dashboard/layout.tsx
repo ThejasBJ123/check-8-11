@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { DashboardLayout, type NavItem } from '@/components/layout/DashboardLayout';
 import { Home, ShoppingCart, ShoppingBag, BarChart3, Lightbulb, User, Camera, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { Chatbot } from '@/components/common/Chatbot';
 
 const navItems: NavItem[] = [
   { href: '/farmer/dashboard', label: 'Home', icon: Home },
@@ -20,6 +22,7 @@ export default function FarmerDashboardLayout({
   children: React.ReactNode;
 }) {
   const { toast } = useToast();
+  const [isChatOpen, setChatOpen] = useState(false);
 
   const handleCameraClick = () => {
     toast({
@@ -29,16 +32,14 @@ export default function FarmerDashboardLayout({
   };
 
   const handleChatClick = () => {
-    toast({
-      title: "Feature not available",
-      description: "AI chat support is coming soon!",
-    });
+    setChatOpen((prev) => !prev);
   };
   
   return (
     <DashboardLayout navItems={navItems} userRole="Farmer">
       {children}
-       <div className="fixed bottom-6 right-6 flex flex-col gap-4">
+       <div className="fixed bottom-6 right-6 flex flex-col gap-4 z-50">
+        <Chatbot isOpen={isChatOpen} onOpenChange={setChatOpen} />
         <Button
           onClick={handleChatClick}
           className="h-16 w-16 rounded-full shadow-lg"

@@ -38,6 +38,6 @@ Provide a helpful suggestion in the format specified.
       },
     });
 
-    return llmResponse.output()!;
+    return llmResponse.output!;
   }
 );
