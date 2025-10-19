@@ -1,18 +1,19 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, DragEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getCropRecommendation, type CropRecommendationOutput } from '@/ai/flows/crop-recommendation-flow';
 import { getSmartFarmingSuggestions, type SmartFarmingOutput } from '@/ai/flows/smart-farming-suggestions-flow';
+import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Bot, Lightbulb, Camera, Upload, Wind, TestTube2 } from 'lucide-react';
+import { Loader2, Bot, Lightbulb, Camera, Upload, Wind, TestTube2, Image as ImageIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -32,10 +33,12 @@ export default function AiToolsPage() {
   const [cropResult, setCropResult] = useState<CropRecommendationOutput | null>(null);
   const [farmResult, setFarmResult] = useState<SmartFarmingOutput | null>(null);
   const [diseaseResult, setDiseaseResult] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const [isCropLoading, setIsCropLoading] = useState(false);
   const [isFarmLoading, setIsFarmLoading] = useState(false);
   const [isDiseaseLoading, setIsDiseaseLoading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -87,6 +90,13 @@ export default function AiToolsPage() {
     if (!file) return;
     setIsDiseaseLoading(true);
     setDiseaseResult(null);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+
     // Simulate AI processing
     await new Promise(res => setTimeout(res, 1500));
     setDiseaseResult("Detected early signs of blight. Recommended treatment: Apply a fungicide and ensure proper air circulation.");
@@ -98,6 +108,31 @@ export default function AiToolsPage() {
     const file = event.target.files?.[0];
     if (file) {
       handleDiseaseDetection(file);
+    }
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      handleDiseaseDetection(file);
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Invalid File Type',
+            description: 'Please upload an image file.',
+        });
     }
   };
 
@@ -142,11 +177,31 @@ export default function AiToolsPage() {
           </CardHeader>
           <CardContent>
             <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
-            <Button onClick={() => fileInputRef.current?.click()} disabled={isDiseaseLoading}>
-              {isDiseaseLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              Upload Image
-            </Button>
-            {isDiseaseLoading && <div className="mt-4 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></div>}
+            <div
+              className={cn(
+                "relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted transition-colors",
+                isDragging ? "border-primary bg-muted" : "border-border"
+              )}
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              {isDiseaseLoading ? (
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              ) : imagePreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imagePreview} alt="Uploaded crop leaf" className="h-full w-full object-cover rounded-md" />
+              ) : (
+                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                  <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
+                  <p className="mb-2 text-sm text-muted-foreground">
+                    <span className="font-semibold">Click to upload</span> or drag and drop
+                  </p>
+                  <p className="text-xs text-muted-foreground">PNG, JPG, or GIF (MAX. 800x400px)</p>
+                </div>
+              )}
+            </div>
             {diseaseResult && (
               <Alert className="mt-6">
                 <Bot className="h-4 w-4" />
