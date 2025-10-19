@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -44,9 +44,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useAuth } from '@/hooks/useAuth';
 
 type Sale = {
   id: string;
+  farmerName: string;
   crop: string;
   quantity: string;
   price: string;
@@ -54,47 +56,46 @@ type Sale = {
   imageUrl: string;
 };
 
-const initialSales: Sale[] = [
-  {
-    id: 'SALE001',
-    crop: 'Tomatoes',
-    quantity: '50kg',
-    price: '₹5000',
-    status: 'Available',
-    imageUrl: 'https://picsum.photos/seed/tomatoes/40/40',
-  },
-  {
-    id: 'SALE002',
-    crop: 'Potatoes',
-    quantity: '100kg',
-    price: '₹8000',
-    status: 'Sold',
-    imageUrl: 'https://picsum.photos/seed/potatoes/40/40',
-  },
-  {
-    id: 'SALE003',
-    crop: 'Onions',
-    quantity: '75kg',
-    price: '₹6000',
-    status: 'Available',
-    imageUrl: 'https://picsum.photos/seed/onions/40/40',
-  },
-];
-
 export default function SellingPage() {
-  const [sales, setSales] = useState<Sale[]>(initialSales);
+  const [sales, setSales] = useState<Sale[]>([]);
   const [isAddOpen, setAddOpen] = useState(false);
   const [isEditOpen, setEditOpen] = useState(false);
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+        const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+        const userSales = allSales.filter((sale: Sale) => sale.farmerName === user.name);
+        setSales(userSales);
+    } catch (error) {
+        console.error("Could not load sales from local storage", error);
+    }
+  }, [user]);
+
+  const updateLocalStorage = (updatedSales: Sale[]) => {
+    try {
+      localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
+    } catch (error) {
+      console.error("Failed to save sales to local storage", error);
+      toast({ title: "Error", description: "Could not save changes.", variant: "destructive" });
+    }
+  };
 
   const handleAddOrEditSale = (
     event: React.FormEvent<HTMLFormElement>,
     saleId?: string
   ) => {
     event.preventDefault();
+    if (!user) {
+      toast({ title: "Error", description: "You must be logged in.", variant: "destructive" });
+      return;
+    }
     const formData = new FormData(event.currentTarget);
     const saleData = {
+      farmerName: user.name,
       crop: formData.get('cropName') as string,
       quantity: formData.get('quantity') as string,
       price: formData.get('price') as string,
@@ -106,11 +107,13 @@ export default function SellingPage() {
         ).toLowerCase()}/40/40`,
     };
 
+    const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+    
     if (saleId) {
       // Editing
-      setSales(
-        sales.map((s) => (s.id === saleId ? { ...s, ...saleData } : s))
-      );
+      const updatedAllSales = allSales.map((s: Sale) => (s.id === saleId ? { ...s, ...saleData } : s));
+      updateLocalStorage(updatedAllSales);
+      setSales(updatedAllSales.filter((s: Sale) => s.farmerName === user.name));
       toast({
         title: 'Listing Updated',
         description: `Your ${saleData.crop} listing has been updated.`,
@@ -119,10 +122,12 @@ export default function SellingPage() {
     } else {
       // Adding
       const newSale: Sale = {
-        id: `SALE${String(sales.length + 1).padStart(3, '0')}`,
+        id: `SALE${Date.now()}`,
         ...saleData,
       };
-      setSales([...sales, newSale]);
+      const updatedAllSales = [...allSales, newSale];
+      updateLocalStorage(updatedAllSales);
+      setSales(prev => [...prev, newSale]);
       toast({
         title: 'Listing Added',
         description: `${newSale.crop} has been listed for sale.`,
@@ -137,6 +142,9 @@ export default function SellingPage() {
   };
 
   const handleDeleteClick = (saleId: string) => {
+    const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+    const updatedAllSales = allSales.filter((s: Sale) => s.id !== saleId);
+    updateLocalStorage(updatedAllSales);
     setSales(sales.filter((s) => s.id !== saleId));
     toast({
       title: 'Listing Deleted',
@@ -272,6 +280,13 @@ export default function SellingPage() {
                 </TableCell>
               </TableRow>
             ))}
+             {sales.length === 0 && (
+                <TableRow>
+                    <TableCell colSpan={5} className="h-24 text-center">
+                        You haven't listed any crops for sale yet.
+                    </TableCell>
+                </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
