@@ -43,6 +43,6 @@ Also, provide a brief analysis explaining how the soil's current nutrient levels
       },
     });
 
-    return llmResponse.output()!;
+    return llmResponse.output!;
   }
 );
