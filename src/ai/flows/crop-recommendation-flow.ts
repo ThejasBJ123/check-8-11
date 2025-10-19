@@ -1,12 +1,4 @@
 'use server';
-/**
- * @fileOverview This file defines a Genkit flow for providing crop recommendations based on a farmer's location.
- *
- * It includes:
- * - `getCropRecommendation`: A function to initiate the crop recommendation process.
- * - `CropRecommendationInput`: The input type for the `getCropRecommendation` function, including location information.
- * - `CropRecommendationOutput`: The output type for the `getCropRecommendation` function, providing a list of recommended crops.
- */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
@@ -30,6 +22,15 @@ const CropRecommendationOutputSchema = z.object({
 });
 export type CropRecommendationOutput = z.infer<typeof CropRecommendationOutputSchema>;
 
+
+/**
+ * @fileOverview This file defines a Genkit flow for providing crop recommendations based on a farmer's location.
+ *
+ * It includes:
+ * - `getCropRecommendation`: A function to initiate the crop recommendation process.
+ * - `CropRecommendationInput`: The input type for the `getCropRecommendation` function,
+ * - `CropRecommendationOutput`: The output type for the `getCropRecommendation` function, providing a list of recommended crops.
+ */
 export async function getCropRecommendation(
   input: CropRecommendationInput
 ): Promise<CropRecommendationOutput> {

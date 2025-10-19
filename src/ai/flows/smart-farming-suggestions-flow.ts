@@ -1,24 +1,8 @@
 'use server';
-/**
- * @fileOverview AI-powered smart farming suggestions flow.
- *
- * This file defines a Genkit flow that provides farmers with AI-driven suggestions
- * on irrigation, fertilization, and pest control based on their crop and location.
- *
- * @module src/ai/flows/smart-farming-suggestions-flow.ts
- *
- * @exported
- * - `getSmartFarmingSuggestions` - An async function that takes `SmartFarmingInput` and returns `SmartFarmingOutput`.
- * - `SmartFarmingInput` - The input type for the `getSmartFarmingSuggestions` function.
- * - `SmartFarmingOutput` - The output type for the `getSmartFarmingSuggestions` function.
- */
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-/**
- * Input schema for smart farming suggestions.
- */
 const SmartFarmingInputSchema = z.object({
   cropType: z.string().describe('The type of crop being grown.'),
   location: z.string().describe('The geographical location of the farm.'),
@@ -29,9 +13,6 @@ const SmartFarmingInputSchema = z.object({
 });
 export type SmartFarmingInput = z.infer<typeof SmartFarmingInputSchema>;
 
-/**
- * Output schema for smart farming suggestions.
- */
 const SmartFarmingOutputSchema = z.object({
   irrigationSuggestion: z
     .string()
@@ -45,10 +26,19 @@ const SmartFarmingOutputSchema = z.object({
 });
 export type SmartFarmingOutput = z.infer<typeof SmartFarmingOutputSchema>;
 
+
 /**
- * Wrapper function to get smart farming suggestions.
- * @param input - The input parameters for generating smart farming suggestions.
- * @returns A promise that resolves to the smart farming suggestions.
+ * @fileOverview AI-powered smart farming suggestions flow.
+ *
+ * This file defines a Genkit flow that provides farmers with AI-driven suggestions
+ * on irrigation, fertilization, and pest control based on their crop and location.
+ *
+ * @module src/ai/flows/smart-farming-suggestions-flow.ts
+ *
+ * @exported
+ * - `getSmartFarmingSuggestions` - An async function that takes `SmartFarmingInput` and returns `SmartFarmingOutput`.
+ * - `SmartFarmingInput` - The input type for the `getSmartFarmingSuggestions` function.
+ * - `SmartFarmingOutput` - The output type for the `getSmartFarmingSuggestions` function.
  */
 export async function getSmartFarmingSuggestions(
   input: SmartFarmingInput
@@ -56,10 +46,7 @@ export async function getSmartFarmingSuggestions(
   return smartFarmingSuggestionsFlow(input);
 }
 
-/**
- * Prompt definition for generating smart farming suggestions.
- */
-ai.definePrompt({
+const smartFarmingSuggestionsPrompt = ai.definePrompt({
   name: 'smartFarmingSuggestionsPrompt',
   input: {schema: SmartFarmingInputSchema},
   output: {schema: SmartFarmingOutputSchema},
@@ -78,9 +65,6 @@ ai.definePrompt({
   - Pest Control`,
 });
 
-/**
- * Flow definition for generating smart farming suggestions.
- */
 const smartFarmingSuggestionsFlow = ai.defineFlow(
   {
     name: 'smartFarmingSuggestionsFlow',
@@ -88,7 +72,7 @@ const smartFarmingSuggestionsFlow = ai.defineFlow(
     outputSchema: SmartFarmingOutputSchema,
   },
   async input => {
-    const {output} = await ai.usePrompt('smartFarmingSuggestionsPrompt', input);
+    const {output} = await smartFarmingSuggestionsPrompt(input);
     return output!;
   }
 );
