@@ -102,10 +102,12 @@ export default function CropDataPage() {
   const [crops, setCrops] = useState<Crop[]>(initialCrops);
   const [soilTests, setSoilTests] = useState<SoilTest[]>(initialSoilTests);
   const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
+  const [selectedTest, setSelectedTest] = useState<SoilTest | null>(null);
   const [isAddOpen, setAddOpen] = useState(false);
   const [isEditOpen, setEditOpen] = useState(false);
   const [isViewOpen, setViewOpen] = useState(false);
   const [isUploadTestOpen, setUploadTestOpen] = useState(false);
+  const [isViewTestOpen, setViewTestOpen] = useState(false);
   const { toast } = useToast();
 
   const handleAddOrEditCrop = (
@@ -153,6 +155,19 @@ export default function CropDataPage() {
     setSoilTests([...soilTests, newTest]);
     toast({ title: 'Soil Test Uploaded', description: `Test ID ${newTest.id} has been added.` });
     setUploadTestOpen(false);
+  };
+  
+  const handleViewSoilTest = (test: SoilTest) => {
+    setSelectedTest(test);
+    setViewTestOpen(true);
+  };
+
+  const handleDownloadPdf = (testId: string) => {
+    toast({
+      title: 'Download Started',
+      description: `Downloading report for Test ID ${testId}.`,
+    });
+    // In a real app, this would trigger a file download.
   };
 
   const handleViewDetails = (crop: Crop) => {
@@ -377,8 +392,8 @@ export default function CropDataPage() {
                           <Button variant="ghost" size="icon"><MoreHorizontal className="h-4 w-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>View Full Report</DropdownMenuItem>
-                          <DropdownMenuItem>Download PDF</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleViewSoilTest(test)}>View Full Report</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDownloadPdf(test.id)}>Download PDF</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -390,7 +405,7 @@ export default function CropDataPage() {
         </CardContent>
       </Card>
 
-      {/* Edit Dialog */}
+      {/* Edit Crop Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
@@ -430,7 +445,7 @@ export default function CropDataPage() {
         </DialogContent>
       </Dialog>
       
-      {/* View Details Dialog */}
+      {/* View Crop Details Dialog */}
       <Dialog open={isViewOpen} onOpenChange={setViewOpen}>
         <DialogContent>
           <DialogHeader>
@@ -449,6 +464,27 @@ export default function CropDataPage() {
           )}
            <DialogFooter>
                 <Button onClick={() => setViewOpen(false)}>Close</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* View Soil Test Dialog */}
+      <Dialog open={isViewTestOpen} onOpenChange={setViewTestOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Soil Test Report</DialogTitle>
+            <DialogDescription>Full details for Test ID: {selectedTest?.id}</DialogDescription>
+          </DialogHeader>
+          {selectedTest && (
+             <div className="space-y-4 py-4">
+                <div><strong>Test ID:</strong> {selectedTest.id}</div>
+                <div><strong>Test Date:</strong> {selectedTest.date}</div>
+                <div><strong>pH Level:</strong> {selectedTest.ph}</div>
+                <div><strong>Nitrogen Level:</strong> <Badge>{selectedTest.nitrogen}</Badge></div>
+            </div>
+          )}
+           <DialogFooter>
+                <Button onClick={() => setViewTestOpen(false)}>Close</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>
