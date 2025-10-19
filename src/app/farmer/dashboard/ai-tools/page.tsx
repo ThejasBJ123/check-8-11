@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, DragEvent } from 'react';
+import { useState, useRef, DragEvent, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { getCropRecommendation, type CropRecommendationOutput } from '@/ai/flows/crop-recommendation-flow';
 import { getSmartFarmingSuggestions, type SmartFarmingOutput } from '@/ai/flows/smart-farming-suggestions-flow';
+import { getSoilHealthAdvice, type SoilHealthAdviceOutput } from '@/ai/flows/soil-health-advice-flow';
 import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,14 @@ const smartFarmSchema = z.object({
   environmentalConditions: z.string().min(10, 'Please describe the conditions'),
 });
 
+const soilHealthSchema = z.object({
+    cropType: z.string().min(3, 'Crop type is required'),
+    phLevel: z.coerce.number().min(0).max(14),
+    nitrogenLevel: z.coerce.number().min(0),
+    phosphorusLevel: z.coerce.number().min(0),
+    potassiumLevel: z.coerce.number().min(0),
+});
+
 const weatherData = [
     { day: 'Mon', temperature: 22 },
     { day: 'Tue', temperature: 24 },
@@ -53,14 +62,18 @@ export default function AiToolsPage() {
   const [cropResult, setCropResult] = useState<CropRecommendationOutput | null>(null);
   const [farmResult, setFarmResult] = useState<SmartFarmingOutput | null>(null);
   const [diseaseResult, setDiseaseResult] = useState<string | null>(null);
+  const [soilHealthResult, setSoilHealthResult] = useState<SoilHealthAdviceOutput | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [hasCameraPermission, setHasCameraPermission] = useState(false);
 
   const [isCropLoading, setIsCropLoading] = useState(false);
   const [isFarmLoading, setIsFarmLoading] = useState(false);
   const [isDiseaseLoading, setIsDiseaseLoading] = useState(false);
+  const [isSoilHealthLoading, setIsSoilHealthLoading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
 
   const cropForm = useForm<z.infer<typeof cropRecSchema>>({
@@ -77,6 +90,38 @@ export default function AiToolsPage() {
       environmentalConditions: '',
     },
   });
+
+  const soilHealthForm = useForm<z.infer<typeof soilHealthSchema>>({
+    resolver: zodResolver(soilHealthSchema),
+    defaultValues: {
+      cropType: '',
+      phLevel: 7,
+      nitrogenLevel: 0,
+      phosphorusLevel: 0,
+      potassiumLevel: 0,
+    },
+  });
+
+  useEffect(() => {
+    const getCameraPermission = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this feature.',
+        });
+      }
+    };
+    getCameraPermission();
+  }, [toast]);
 
   async function onCropSubmit(values: z.infer<typeof cropRecSchema>) {
     setIsCropLoading(true);
@@ -103,6 +148,20 @@ export default function AiToolsPage() {
       toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch farming suggestions.' });
     } finally {
       setIsFarmLoading(false);
+    }
+  }
+  
+  async function onSoilHealthSubmit(values: z.infer<typeof soilHealthSchema>) {
+    setIsSoilHealthLoading(true);
+    setSoilHealthResult(null);
+    try {
+      const result = await getSoilHealthAdvice(values);
+      setSoilHealthResult(result);
+    } catch (error) {
+      console.error('Error getting soil health advice:', error);
+      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch soil health advice.' });
+    } finally {
+      setIsSoilHealthLoading(false);
     }
   }
 
@@ -196,31 +255,46 @@ export default function AiToolsPage() {
             <CardDescription>Upload an image of a crop leaf to detect diseases.</CardDescription>
           </CardHeader>
           <CardContent>
-            <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
-            <div
-              className={cn(
-                "relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted transition-colors",
-                isDragging ? "border-primary bg-muted" : "border-border"
-              )}
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              {isDiseaseLoading ? (
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              ) : imagePreview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={imagePreview} alt="Uploaded crop leaf" className="h-full w-full object-cover rounded-md" />
-              ) : (
-                <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                  <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
-                  <p className="mb-2 text-sm text-muted-foreground">
-                    <span className="font-semibold">Click to upload</span> or drag and drop
-                  </p>
-                  <p className="text-xs text-muted-foreground">PNG, JPG, or GIF (MAX. 800x400px)</p>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                <div
+                  className={cn(
+                    "relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted transition-colors",
+                    isDragging ? "border-primary bg-muted" : "border-border"
+                  )}
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
+                  {isDiseaseLoading ? (
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  ) : imagePreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={imagePreview} alt="Uploaded crop leaf" className="h-full w-full object-cover rounded-md" />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                      <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
+                      <p className="mb-2 text-sm text-muted-foreground">
+                        <span className="font-semibold">Click to upload</span> or drag and drop
+                      </p>
+                      <p className="text-xs text-muted-foreground">PNG, JPG, or GIF</p>
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
+              <div className="flex flex-col items-center justify-center">
+                  <video ref={videoRef} className="w-full aspect-video rounded-md bg-muted" autoPlay muted playsInline />
+                  {!hasCameraPermission && (
+                      <Alert variant="destructive" className="mt-4">
+                          <AlertTitle>Camera Access Required</AlertTitle>
+                          <AlertDescription>
+                          Please allow camera access to use this feature.
+                          </AlertDescription>
+                      </Alert>
+                  )}
+              </div>
             </div>
             {diseaseResult && (
               <Alert className="mt-6">
@@ -295,7 +369,37 @@ export default function AiToolsPage() {
                 <CardDescription>Upload soil test results and get fertilizer recommendations.</CardDescription>
             </CardHeader>
             <CardContent>
-                <p className="text-muted-foreground">Soil health advice feature coming soon.</p>
+                <Form {...soilHealthForm}>
+                    <form onSubmit={soilHealthForm.handleSubmit(onSoilHealthSubmit)} className="space-y-4">
+                        <div className="grid sm:grid-cols-2 gap-4">
+                             <FormField name="cropType" control={soilHealthForm.control} render={({ field }) => (
+                                <FormItem><FormLabel>Target Crop</FormLabel><FormControl><Input placeholder="e.g., Wheat" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField name="phLevel" control={soilHealthForm.control} render={({ field }) => (
+                                <FormItem><FormLabel>pH Level</FormLabel><FormControl><Input type="number" step="0.1" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField name="nitrogenLevel" control={soilHealthForm.control} render={({ field }) => (
+                                <FormItem><FormLabel>Nitrogen (kg/ha)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField name="phosphorusLevel" control={soilHealthForm.control} render={({ field }) => (
+                                <FormItem><FormLabel>Phosphorus (kg/ha)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            <FormField name="potassiumLevel" control={soilHealthForm.control} render={({ field }) => (
+                                <FormItem><FormLabel>Potassium (kg/ha)</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                            )} />
+                        </div>
+                        <Button type="submit" disabled={isSoilHealthLoading}>
+                            {isSoilHealthLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Get Advice
+                        </Button>
+                    </form>
+                </Form>
+                {isSoilHealthLoading && <div className="mt-4 text-center"><Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" /></div>}
+                {soilHealthResult && (
+                    <div className="mt-6 space-y-4 rounded-lg border p-4">
+                        <div><h3 className="font-semibold">Fertilizer Recommendation:</h3><p className="text-sm text-muted-foreground">{soilHealthResult.recommendation}</p></div>
+                        <div><h3 className="font-semibold mt-4">Reasoning:</h3><p className="text-sm text-muted-foreground">{soilHealthResult.reasoning}</p></div>
+                    </div>
+                )}
             </CardContent>
         </Card>
       </div>
