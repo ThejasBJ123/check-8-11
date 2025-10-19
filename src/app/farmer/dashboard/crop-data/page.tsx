@@ -60,6 +60,13 @@ type Crop = {
   imageUrl: string;
 };
 
+type SoilTest = {
+  id: string;
+  date: string;
+  ph: string;
+  nitrogen: string;
+};
+
 const initialCrops: Crop[] = [
   {
     id: 'CROP001',
@@ -87,16 +94,18 @@ const initialCrops: Crop[] = [
   },
 ];
 
-const soilTests = [
+const initialSoilTests: SoilTest[] = [
   { id: 'SOIL01', date: '2023-09-20', ph: '6.5', nitrogen: 'High' },
 ];
 
 export default function CropDataPage() {
   const [crops, setCrops] = useState<Crop[]>(initialCrops);
+  const [soilTests, setSoilTests] = useState<SoilTest[]>(initialSoilTests);
   const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
   const [isAddOpen, setAddOpen] = useState(false);
   const [isEditOpen, setEditOpen] = useState(false);
   const [isViewOpen, setViewOpen] = useState(false);
+  const [isUploadTestOpen, setUploadTestOpen] = useState(false);
   const { toast } = useToast();
 
   const handleAddOrEditCrop = (
@@ -130,6 +139,20 @@ export default function CropDataPage() {
       toast({ title: 'Crop Added', description: `${newCrop.name} has been added.` });
       setAddOpen(false);
     }
+  };
+
+  const handleUploadSoilTest = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const newTest: SoilTest = {
+      id: `SOIL${String(soilTests.length + 1).padStart(2, '0')}`,
+      date: formData.get('testDate') as string,
+      ph: formData.get('phLevel') as string,
+      nitrogen: formData.get('nitrogenLevel') as string,
+    };
+    setSoilTests([...soilTests, newTest]);
+    toast({ title: 'Soil Test Uploaded', description: `Test ID ${newTest.id} has been added.` });
+    setUploadTestOpen(false);
   };
 
   const handleViewDetails = (crop: Crop) => {
@@ -297,7 +320,37 @@ export default function CropDataPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Soil Test History</CardTitle>
-          <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload New Test</Button>
+          <Dialog open={isUploadTestOpen} onOpenChange={setUploadTestOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline"><Upload className="mr-2 h-4 w-4" /> Upload New Test</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Upload New Soil Test</DialogTitle>
+                <DialogDescription>Enter the results from your latest soil test.</DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleUploadSoilTest}>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="testDate" className="text-right">Test Date</Label>
+                    <Input id="testDate" name="testDate" type="date" className="col-span-3" required />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="phLevel" className="text-right">pH Level</Label>
+                    <Input id="phLevel" name="phLevel" type="number" step="0.1" className="col-span-3" required />
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="nitrogenLevel" className="text-right">Nitrogen</Label>
+                    <Input id="nitrogenLevel" name="nitrogenLevel" placeholder="e.g., High, Medium, Low" className="col-span-3" required />
+                  </div>
+                </div>
+                <DialogFooter>
+                   <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
+                  <Button type="submit">Upload Test</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border">
