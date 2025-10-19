@@ -7,6 +7,7 @@ export type User = {
   name: string;
   email: string;
   role: 'Farmer' | 'Agent' | 'Admin';
+  location?: string;
 };
 
 type AuthContextType = {
@@ -58,12 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } else if (credentials.role === 'Agent' && credentials.email === MOCK_USERS.agent.email && credentials.pass === MOCK_USERS.agent.pass) {
       loggedInUser = { name: MOCK_USERS.agent.name, email: MOCK_USERS.agent.email, role: 'Agent' };
     } else if (credentials.role === 'Farmer') {
-      // In a real app, you would check against a database.
-      // For now, we'll check local storage for registered farmers.
       const farmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
       const foundFarmer = farmers.find((f: any) => f.email === credentials.email && f.password === credentials.pass);
       if (foundFarmer) {
-        loggedInUser = { name: foundFarmer.name, email: foundFarmer.email, role: 'Farmer' };
+        loggedInUser = { name: foundFarmer.name, email: foundFarmer.email, role: 'Farmer', location: foundFarmer.location };
       }
     }
 
@@ -85,8 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (farmers.some((f: any) => f.email === details.email)) {
         throw new Error('User with this email already exists.');
     }
-    const { crop, ...farmerDetails } = details;
-    farmers.push(farmerDetails);
+    farmers.push(details);
     localStorage.setItem('agri-farmers', JSON.stringify(farmers));
   };
 
