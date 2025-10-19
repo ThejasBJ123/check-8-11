@@ -1,0 +1,387 @@
+{
+  "entities": {
+    "Farmer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Farmer",
+      "type": "object",
+      "description": "Represents a farmer registered in the AgriGenius AI system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Farmer entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The farmer's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The farmer's email address.",
+          "format": "email"
+        },
+        "location": {
+          "type": "string",
+          "description": "The farmer's location or address."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The farmer's phone number."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ]
+    },
+    "Agent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Agent",
+      "type": "object",
+      "description": "Represents an agent in the AgriGenius AI system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Agent entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The agent's email address (used as User ID).",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "The agent's full name."
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "name"
+      ]
+    },
+    "CropPrediction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CropPrediction",
+      "type": "object",
+      "description": "Represents crop prediction data for a specific location and time.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CropPrediction entity."
+        },
+        "farmerId": {
+          "type": "string",
+          "description": "Reference to Farmer. (Relationship: Farmer 1:N CropPrediction)"
+        },
+        "cropType": {
+          "type": "string",
+          "description": "Type of crop for which prediction is made."
+        },
+        "predictedYield": {
+          "type": "number",
+          "description": "Predicted yield of the crop."
+        },
+        "predictionDate": {
+          "type": "string",
+          "description": "Date on which the prediction was made.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "cropType",
+        "predictedYield",
+        "predictionDate"
+      ]
+    },
+    "WeatherInsight": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WeatherInsight",
+      "type": "object",
+      "description": "Represents weather data for a specific location and time.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the WeatherInsight entity."
+        },
+        "farmerId": {
+          "type": "string",
+          "description": "Reference to Farmer. (Relationship: Farmer 1:N WeatherInsight)"
+        },
+        "location": {
+          "type": "string",
+          "description": "Location for which weather data is recorded."
+        },
+        "temperature": {
+          "type": "number",
+          "description": "Temperature at the specified location and time."
+        },
+        "humidity": {
+          "type": "number",
+          "description": "Humidity level at the specified location and time."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of the weather data.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "location",
+        "temperature",
+        "humidity",
+        "timestamp"
+      ]
+    },
+    "SoilTest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SoilTest",
+      "type": "object",
+      "description": "Represents soil test results for a farmer's field.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SoilTest entity."
+        },
+        "farmerId": {
+          "type": "string",
+          "description": "Reference to Farmer. (Relationship: Farmer 1:N SoilTest)"
+        },
+        "testDate": {
+          "type": "string",
+          "description": "Date when the soil test was conducted.",
+          "format": "date-time"
+        },
+        "nitrogenLevel": {
+          "type": "number",
+          "description": "Nitrogen level in the soil."
+        },
+        "phosphorusLevel": {
+          "type": "number",
+          "description": "Phosphorus level in the soil."
+        },
+        "potassiumLevel": {
+          "type": "number",
+          "description": "Potassium level in the soil."
+        },
+        "phLevel": {
+          "type": "number",
+          "description": "pH level of the soil."
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "testDate",
+        "nitrogenLevel",
+        "phosphorusLevel",
+        "potassiumLevel",
+        "phLevel"
+      ]
+    },
+    "CropPrice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CropPrice",
+      "type": "object",
+      "description": "Represents live market prices for various crops.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CropPrice entity."
+        },
+        "cropType": {
+          "type": "string",
+          "description": "Type of crop."
+        },
+        "marketName": {
+          "type": "string",
+          "description": "Name of the market where the price is recorded."
+        },
+        "pricePerUnit": {
+          "type": "number",
+          "description": "Price per unit of the crop."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency of the price."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of the price update.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "cropType",
+        "marketName",
+        "pricePerUnit",
+        "currency",
+        "timestamp"
+      ]
+    },
+    "Suggestion": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Suggestion",
+      "type": "object",
+      "description": "Represents AI-driven suggestions for optimizing crop management.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Suggestion entity."
+        },
+        "farmerId": {
+          "type": "string",
+          "description": "Reference to Farmer. (Relationship: Farmer 1:N Suggestion)"
+        },
+        "suggestionType": {
+          "type": "string",
+          "description": "Type of suggestion (e.g., irrigation, fertilization, pest control)."
+        },
+        "details": {
+          "type": "string",
+          "description": "Detailed description of the suggestion."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the suggestion was generated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "farmerId",
+        "suggestionType",
+        "details",
+        "timestamp"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/farmers/{farmerId}",
+        "definition": {
+          "entityName": "Farmer",
+          "schema": {
+            "$ref": "#/backend/entities/Farmer"
+          },
+          "description": "Stores farmer profile information. The 'farmerId' is equal to the user's UID.",
+          "params": [
+            {
+              "name": "farmerId",
+              "description": "The UID of the farmer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/farmers/{farmerId}/cropPredictions/{cropPredictionId}",
+        "definition": {
+          "entityName": "CropPrediction",
+          "schema": {
+            "$ref": "#/backend/entities/CropPrediction"
+          },
+          "description": "Stores crop prediction data for a specific farmer. The 'farmerId' is equal to the user's UID.",
+          "params": [
+            {
+              "name": "farmerId",
+              "description": "The UID of the farmer."
+            },
+            {
+              "name": "cropPredictionId",
+              "description": "The unique ID of the crop prediction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/farmers/{farmerId}/weatherInsights/{weatherInsightId}",
+        "definition": {
+          "entityName": "WeatherInsight",
+          "schema": {
+            "$ref": "#/backend/entities/WeatherInsight"
+          },
+          "description": "Stores weather insights data for a specific farmer. The 'farmerId' is equal to the user's UID.",
+          "params": [
+            {
+              "name": "farmerId",
+              "description": "The UID of the farmer."
+            },
+            {
+              "name": "weatherInsightId",
+              "description": "The unique ID of the weather insight."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/farmers/{farmerId}/soilTests/{soilTestId}",
+        "definition": {
+          "entityName": "SoilTest",
+          "schema": {
+            "$ref": "#/backend/entities/SoilTest"
+          },
+          "description": "Stores soil test data for a specific farmer. The 'farmerId' is equal to the user's UID.",
+          "params": [
+            {
+              "name": "farmerId",
+              "description": "The UID of the farmer."
+            },
+            {
+              "name": "soilTestId",
+              "description": "The unique ID of the soil test."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/farmers/{farmerId}/suggestions/{suggestionId}",
+        "definition": {
+          "entityName": "Suggestion",
+          "schema": {
+            "$ref": "#/backend/entities/Suggestion"
+          },
+          "description": "Stores AI-driven suggestions for a specific farmer. The 'farmerId' is equal to the user's UID.",
+          "params": [
+            {
+              "name": "farmerId",
+              "description": "The UID of the farmer."
+            },
+            {
+              "name": "suggestionId",
+              "description": "The unique ID of the suggestion."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/cropPrices/{cropPriceId}",
+        "definition": {
+          "entityName": "CropPrice",
+          "schema": {
+            "$ref": "#/backend/entities/CropPrice"
+          },
+          "description": "Stores live market prices for various crops.",
+          "params": [
+            {
+              "name": "cropPriceId",
+              "description": "The unique ID of the crop price."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to manage data for the AgriGenius AI platform, focusing on farmers, agents, crop predictions, weather insights, soil tests, crop prices, and suggestions. It leverages path-based ownership for farmer-related data to ensure security and scalability. Agent and Admin roles do not have associated data and will be managed via authentication.\n\n*   **Authorization Independence:** Achieved through path-based ownership for farmer data (e.g., `/farmers/{farmerId}/cropPredictions/{cropPredictionId}`). No `get()` calls are needed in security rules to validate ownership.\n*   **QAPs (Rules are not Filters):** Path-based ownership ensures secure list operations. Rules can efficiently filter data based on `request.auth.uid` without needing complex filtering logic. Segregation of data by farmer ID ensures that users can only access their own data.\n\nSpecifically:\n\n*   Farmers have their own document in `/farmers/{farmerId}`. Their UID is used as the document ID and to control access to the subcollections containing `CropPrediction`, `WeatherInsight`, `SoilTest`, and `Suggestion` documents.\n*   Agents and Admins do not have associated data in the database.\n*   Crop prices are stored in a global collection (`/cropPrices`), as they represent global market data and don't belong to a specific user. Agents will need some mechanism (likely a cloud function) to update."
+  }
+}

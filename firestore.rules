@@ -1,0 +1,240 @@
+/**
+ * @file Firestore Security Rules for AgriGenius AI Platform
+ *
+ * @core_philosophy This ruleset enforces a strict user-ownership model for farmer-related data,
+ * leveraging path-based authorization. Crop prices are publicly readable.
+ *
+ * @data_structure
+ * - /farmers/{farmerId}: Stores farmer profile information. 'farmerId' is the user's UID.
+ * - /farmers/{farmerId}/cropPredictions/{cropPredictionId}: Stores crop predictions for a farmer.
+ * - /farmers/{farmerId}/weatherInsights/{weatherInsightId}: Stores weather insights for a farmer.
+ * - /farmers/{farmerId}/soilTests/{soilTestId}: Stores soil tests for a farmer.
+ * - /farmers/{farmerId}/suggestions/{suggestionId}: Stores AI suggestions for a farmer.
+ * - /cropPrices/{cropPriceId}: Stores global crop market prices.
+ *
+ * @key_security_decisions
+ * - Farmers can only access their own data in the /farmers/{farmerId} collection and its subcollections.
+ * - Crop prices are publicly readable but require a separate mechanism (e.g., Cloud Functions) for secure updates.
+ * - Agents and Admins do not have data stored and will be managed via authentication outside Firestore.
+ * - Listing of CropPrice documents is allowed.
+ *
+ * @denormalization_for_authorization N/A - Path-based ownership avoids the need for denormalization.
+ *
+ * @structural_segregation N/A - Clear separation of private farmer data under /farmers/{farmerId}
+ * and public crop price data in /cropPrices.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Rule for Farmer documents.
+     * @path /farmers/{farmerId}
+     * @allow (create) User with UID 'user_abc' creates a farmer document with id 'user_abc'.
+     * @deny (create) User with UID 'user_abc' attempts to create a farmer document with id 'user_xyz'.
+     * @principle Enforces document ownership.
+     */
+    match /farmers/{farmerId} {
+      // Check if the user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID.
+      function isOwner(farmerId) {
+        return isSignedIn() && request.auth.uid == farmerId;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID for an existing document.
+      function isExistingOwner(farmerId) {
+        return isOwner(farmerId) && resource != null;
+      }
+
+      // Allow a user to create their own farmer document, with validated ID.
+      allow create: if isOwner(farmerId) && request.resource.data.id == farmerId;
+
+      // Allow a user to get their own farmer document.
+      allow get: if isOwner(farmerId);
+
+      // Allow a user to update their own farmer document, with validated ID immutability.
+      allow update: if isExistingOwner(farmerId) && request.resource.data.id == resource.data.id;
+
+      // Allow a user to delete their own farmer document.
+      allow delete: if isExistingOwner(farmerId);
+
+      // Allow a user to list their own farmer document.
+      allow list: if false;
+    }
+
+    /**
+     * @description Rules for CropPrediction documents under a specific farmer.
+     * @path /farmers/{farmerId}/cropPredictions/{cropPredictionId}
+     * @allow (create) User with UID 'user_abc' creates a crop prediction under /farmers/user_abc/.
+     * @deny (create) User with UID 'user_abc' attempts to create a crop prediction under /farmers/user_xyz/.
+     * @principle Enforces document ownership for nested data.
+     */
+    match /farmers/{farmerId}/cropPredictions/{cropPredictionId} {
+      // Check if the user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID.
+      function isOwner(farmerId) {
+        return isSignedIn() && request.auth.uid == farmerId;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID for an existing document.
+      function isExistingOwner(farmerId) {
+        return isOwner(farmerId) && resource != null;
+      }
+
+      // Allow a user to create a crop prediction under their own farmer document.
+      allow create: if isOwner(farmerId) && request.resource.data.farmerId == farmerId;
+
+      // Allow a user to get a crop prediction under their own farmer document.
+      allow get: if isOwner(farmerId);
+
+      // Allow a user to update a crop prediction under their own farmer document, ensuring the farmerId is immutable.
+      allow update: if isExistingOwner(farmerId) && request.resource.data.farmerId == resource.data.farmerId;
+
+      // Allow a user to delete a crop prediction under their own farmer document.
+      allow delete: if isExistingOwner(farmerId);
+
+      // Allow a user to list crop predictions under their own farmer document.
+      allow list: if isOwner(farmerId);
+    }
+
+    /**
+     * @description Rules for WeatherInsight documents under a specific farmer.
+     * @path /farmers/{farmerId}/weatherInsights/{weatherInsightId}
+     * @allow (create) User with UID 'user_abc' creates a weather insight under /farmers/user_abc/.
+     * @deny (create) User with UID 'user_abc' attempts to create a weather insight under /farmers/user_xyz/.
+     * @principle Enforces document ownership for nested data.
+     */
+    match /farmers/{farmerId}/weatherInsights/{weatherInsightId} {
+      // Check if the user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID.
+      function isOwner(farmerId) {
+        return isSignedIn() && request.auth.uid == farmerId;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID for an existing document.
+      function isExistingOwner(farmerId) {
+        return isOwner(farmerId) && resource != null;
+      }
+
+      // Allow a user to create a weather insight under their own farmer document.
+      allow create: if isOwner(farmerId) && request.resource.data.farmerId == farmerId;
+
+      // Allow a user to get a weather insight under their own farmer document.
+      allow get: if isOwner(farmerId);
+
+      // Allow a user to update a weather insight under their own farmer document, ensuring the farmerId is immutable.
+      allow update: if isExistingOwner(farmerId) && request.resource.data.farmerId == resource.data.farmerId;
+
+      // Allow a user to delete a weather insight under their own farmer document.
+      allow delete: if isExistingOwner(farmerId);
+
+      // Allow a user to list weather insights under their own farmer document.
+      allow list: if isOwner(farmerId);
+    }
+
+    /**
+     * @description Rules for SoilTest documents under a specific farmer.
+     * @path /farmers/{farmerId}/soilTests/{soilTestId}
+     * @allow (create) User with UID 'user_abc' creates a soil test under /farmers/user_abc/.
+     * @deny (create) User with UID 'user_abc' attempts to create a soil test under /farmers/user_xyz/.
+     * @principle Enforces document ownership for nested data.
+     */
+    match /farmers/{farmerId}/soilTests/{soilTestId} {
+      // Check if the user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID.
+      function isOwner(farmerId) {
+        return isSignedIn() && request.auth.uid == farmerId;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID for an existing document.
+      function isExistingOwner(farmerId) {
+        return isOwner(farmerId) && resource != null;
+      }
+
+      // Allow a user to create a soil test under their own farmer document.
+      allow create: if isOwner(farmerId) && request.resource.data.farmerId == farmerId;
+
+      // Allow a user to get a soil test under their own farmer document.
+      allow get: if isOwner(farmerId);
+
+      // Allow a user to update a soil test under their own farmer document, ensuring the farmerId is immutable.
+      allow update: if isExistingOwner(farmerId) && request.resource.data.farmerId == resource.data.farmerId;
+
+      // Allow a user to delete a soil test under their own farmer document.
+      allow delete: if isExistingOwner(farmerId);
+
+      // Allow a user to list soil tests under their own farmer document.
+      allow list: if isOwner(farmerId);
+    }
+
+    /**
+     * @description Rules for Suggestion documents under a specific farmer.
+     * @path /farmers/{farmerId}/suggestions/{suggestionId}
+     * @allow (create) User with UID 'user_abc' creates a suggestion under /farmers/user_abc/.
+     * @deny (create) User with UID 'user_abc' attempts to create a suggestion under /farmers/user_xyz/.
+     * @principle Enforces document ownership for nested data.
+     */
+    match /farmers/{farmerId}/suggestions/{suggestionId} {
+      // Check if the user is signed in.
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID.
+      function isOwner(farmerId) {
+        return isSignedIn() && request.auth.uid == farmerId;
+      }
+
+      // Check if the requested farmerId matches the authenticated user's UID for an existing document.
+      function isExistingOwner(farmerId) {
+        return isOwner(farmerId) && resource != null;
+      }
+
+      // Allow a user to create a suggestion under their own farmer document.
+      allow create: if isOwner(farmerId) && request.resource.data.farmerId == farmerId;
+
+      // Allow a user to get a suggestion under their own farmer document.
+      allow get: if isOwner(farmerId);
+
+      // Allow a user to update a suggestion under their own farmer document, ensuring the farmerId is immutable.
+      allow update: if isExistingOwner(farmerId) && request.resource.data.farmerId == resource.data.farmerId;
+
+      // Allow a user to delete a suggestion under their own farmer document.
+      allow delete: if isExistingOwner(farmerId);
+
+      // Allow a user to list suggestions under their own farmer document.
+      allow list: if isOwner(farmerId);
+    }
+
+    /**
+     * @description Rules for CropPrice documents (publicly readable).
+     * @path /cropPrices/{cropPriceId}
+     * @allow (get, list) Any user can read crop price data.
+     * @deny (create, update, delete) No user can create, update, or delete crop price data directly.
+     * @principle Allows public read access to crop prices.
+     */
+    match /cropPrices/{cropPriceId} {
+      // Allow anyone to read crop price data.
+      allow get, list: if true;
+
+      // Only backend processes can write crop price data. In the future add a isAgent or isAdmin flag.
+      allow create, update, delete: if false; // TODO: Add Cloud Functions to update this collection.
+    }
+  }
+}
