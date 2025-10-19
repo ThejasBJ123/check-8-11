@@ -74,7 +74,7 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
           <SidebarContent>
             <SidebarMenu>
               {navItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
+                <SidebarMenuItem key={`${item.href}-${item.label}`}>
                   <SidebarMenuButton asChild variant="default" size="default" tooltip={item.label} isActive={router.pathname === item.href}>
                     <a href={item.href}>
                       <item.icon />
