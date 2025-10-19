@@ -1,20 +1,41 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Download, MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 
-// Mock data
-const sales = [
-  { id: 'SELL001', farmer: 'Anusha Kumari', crop: 'Tomatoes', quantity: '50kg', price: '₹100', buyer: 'Local Market', status: 'Sold' },
-  { id: 'SELL002', farmer: 'Balaji Reddy', crop: 'Potatoes', quantity: '100kg', price: '₹150', buyer: 'SuperMart', status: 'Sold' },
-  { id: 'SELL003', farmer: 'Chandra Mohan', crop: 'Onions', quantity: '75kg', price: '₹90', buyer: 'Regional Distributor', status: 'Pending' },
-];
+type Sale = {
+  id: string;
+  farmerName: string;
+  crop: string;
+  quantity: string;
+  price: string;
+  buyer?: string;
+  status: 'Available' | 'Sold' | 'Pending';
+};
+
 
 export default function SellingPage() {
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    try {
+      const storedSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+      // Map farmerName to farmer to match original component's expectation if needed, or adjust table
+      const formattedSales = storedSales.map((s: any) => ({...s, farmer: s.farmerName, buyer: 'N/A' }));
+      setSales(formattedSales);
+    } catch (error) {
+      console.error("Could not load sales from local storage", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
@@ -43,14 +64,28 @@ export default function SellingPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {sales.map((sale) => (
+            {loading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                    <TableRow key={i}>
+                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-28" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+                    </TableRow>
+                ))
+            ) : sales.length > 0 ? (
+                sales.map((sale) => (
               <TableRow key={sale.id}>
                 <TableCell>{sale.id}</TableCell>
-                <TableCell>{sale.farmer}</TableCell>
+                <TableCell>{sale.farmerName}</TableCell>
                 <TableCell>{sale.crop}</TableCell>
                 <TableCell>{sale.quantity}</TableCell>
                 <TableCell>{sale.price}</TableCell>
-                <TableCell>{sale.buyer}</TableCell>
+                <TableCell>{sale.buyer || 'N/A'}</TableCell>
                 <TableCell>
                   <Badge variant={sale.status === 'Sold' ? 'default' : 'secondary'}>
                     {sale.status}
@@ -70,7 +105,12 @@ export default function SellingPage() {
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))}
+            ))
+            ) : (
+                <TableRow>
+                    <TableCell colSpan={8} className="h-24 text-center">No sales data found.</TableCell>
+                </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
