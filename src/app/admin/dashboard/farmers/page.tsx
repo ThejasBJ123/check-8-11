@@ -12,12 +12,25 @@ import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import Image from 'next/image';
+import { Badge } from '@/components/ui/badge';
 
 type Farmer = {
   id: string;
   name: string;
   email: string;
   location: string;
+};
+
+type Crop = {
+  id: string;
+  farmerName: string;
+  name: string;
+  plantingDate: string;
+  growthStage: 'Seedling' | 'Vegetative' | 'Flowering' | 'Harvest' | 'Start';
+  diseaseHistory: string;
+  imageUrl: string;
 };
 
 type SortConfig = {
@@ -33,6 +46,9 @@ export default function FarmersPage() {
   const [sortConfig, setSortConfig] = useState<SortConfig>(null);
   const { register } = useAuth();
   const { toast } = useToast();
+  const [isViewCropsOpen, setViewCropsOpen] = useState(false);
+  const [selectedFarmerCrops, setSelectedFarmerCrops] = useState<Crop[]>([]);
+  const [selectedFarmer, setSelectedFarmer] = useState<Farmer | null>(null);
 
   const loadFarmers = () => {
     try {
@@ -54,6 +70,19 @@ export default function FarmersPage() {
   useEffect(() => {
     loadFarmers();
   }, []);
+  
+  const handleViewCrops = (farmer: Farmer) => {
+    try {
+      const allCrops = JSON.parse(localStorage.getItem('agri-crops') || '[]');
+      const farmerCrops = allCrops.filter((crop: Crop) => crop.farmerName === farmer.name);
+      setSelectedFarmerCrops(farmerCrops);
+      setSelectedFarmer(farmer);
+      setViewCropsOpen(true);
+    } catch (error) {
+      console.error("Could not load crop data", error);
+      toast({ title: 'Error', description: 'Could not load crop data for this farmer.', variant: 'destructive' });
+    }
+  };
 
   const handleAddFarmer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -269,7 +298,8 @@ export default function FarmersPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View</DropdownMenuItem>
+                        <DropdownMenuItem>View Profile</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>View Crops</DropdownMenuItem>
                         <DropdownMenuItem>Edit</DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
                       </DropdownMenuContent>
@@ -285,6 +315,53 @@ export default function FarmersPage() {
           </TableBody>
         </Table>
       </div>
+
+       <Dialog open={isViewCropsOpen} onOpenChange={setViewCropsOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Crops for {selectedFarmer?.name}</DialogTitle>
+            <DialogDescription>
+              A list of all crops managed by this farmer.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[60vh] overflow-y-auto p-1">
+            {selectedFarmerCrops.length > 0 ? (
+              selectedFarmerCrops.map((crop) => (
+                <Card key={crop.id}>
+                  <CardHeader className="p-0">
+                    <div className="relative h-40 w-full">
+                       <Image
+                        src={crop.imageUrl}
+                        alt={crop.name}
+                        fill
+                        className="object-cover rounded-t-lg"
+                        data-ai-hint="crop photo"
+                      />
+                       <Badge className="absolute top-2 right-2" variant="secondary">{crop.growthStage}</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-4">
+                    <h3 className="text-md font-bold">{crop.name}</h3>
+                    <p className="text-sm text-muted-foreground">Planted: {crop.plantingDate}</p>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <p className="col-span-full text-center text-muted-foreground py-10">
+                This farmer has not added any crops yet.
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Close</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
+
+    
