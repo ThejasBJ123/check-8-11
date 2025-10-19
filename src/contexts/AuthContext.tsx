@@ -1,0 +1,102 @@
+'use client';
+
+import { createContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+
+export type User = {
+  name: string;
+  email: string;
+  role: 'Farmer' | 'Agent' | 'Admin';
+};
+
+type AuthContextType = {
+  user: User | null;
+  loading: boolean;
+  login: (credentials: { email: string; pass: string; role: 'Farmer' | 'Agent' | 'Admin' }) => Promise<void>;
+  logout: () => void;
+  register: (details: any) => Promise<void>;
+};
+
+export const AuthContext = createContext<AuthContextType | null>(null);
+
+const MOCK_USERS = {
+  admin: { email: 'admin@gmail.com', pass: '123456', name: 'Admin User' },
+  agent: { email: 'agent@gmail.com', pass: '123456', name: 'Rajesh' },
+};
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  const loadUserFromStorage = useCallback(() => {
+    try {
+      const storedUser = localStorage.getItem('agri-user');
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+      }
+    } catch (error) {
+      console.error("Failed to parse user from localStorage", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUserFromStorage();
+  }, [loadUserFromStorage]);
+
+  const login = async (credentials: { email: string; pass: string; role: 'Farmer' | 'Agent' | 'Admin' }) => {
+    setLoading(true);
+    // Simulate API call
+    await new Promise(res => setTimeout(res, 500));
+    
+    let loggedInUser: User | null = null;
+    
+    if (credentials.role === 'Admin' && credentials.email === MOCK_USERS.admin.email && credentials.pass === MOCK_USERS.admin.pass) {
+      loggedInUser = { name: MOCK_USERS.admin.name, email: MOCK_USERS.admin.email, role: 'Admin' };
+    } else if (credentials.role === 'Agent' && credentials.email === MOCK_USERS.agent.email && credentials.pass === MOCK_USERS.agent.pass) {
+      loggedInUser = { name: MOCK_USERS.agent.name, email: MOCK_USERS.agent.email, role: 'Agent' };
+    } else if (credentials.role === 'Farmer') {
+      // In a real app, you would check against a database.
+      // For now, we'll check local storage for registered farmers.
+      const farmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
+      const foundFarmer = farmers.find((f: any) => f.email === credentials.email && f.password === credentials.pass);
+      if (foundFarmer) {
+        loggedInUser = { name: foundFarmer.name, email: foundFarmer.email, role: 'Farmer' };
+      }
+    }
+
+    if (loggedInUser) {
+      setUser(loggedInUser);
+      localStorage.setItem('agri-user', JSON.stringify(loggedInUser));
+      const redirectPath = `/${loggedInUser.role.toLowerCase()}/dashboard`;
+      router.push(redirectPath);
+    } else {
+      setLoading(false);
+      throw new Error('Invalid credentials');
+    }
+  };
+
+  const register = async (details: any) => {
+    // Simulate saving to DB
+    await new Promise(res => setTimeout(res, 500));
+    const farmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
+    if (farmers.some((f: any) => f.email === details.email)) {
+        throw new Error('User with this email already exists.');
+    }
+    farmers.push(details);
+    localStorage.setItem('agri-farmers', JSON.stringify(farmers));
+  };
+
+
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem('agri-user');
+    router.push('/login');
+  };
+
+  const value = { user, loading, login, logout, register };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}

@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-background",
+      "description": "A background image for the hero section, showing a modern farm with technology.",
+      "imageUrl": "https://images.unsplash.com/photo-1669065512130-d5ffb179348b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBmYXJtaW5nfGVufDB8fHx8MTc2MDg3Mzk1OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "modern farming"
+    }
+  ]
 }
