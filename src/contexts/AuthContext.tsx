@@ -49,7 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (credentials: { email: string; pass: string; role: 'Farmer' | 'Agent' | 'Admin' }) => {
-    setLoading(true);
+    // We don't set loading to true here to avoid screen flash
+    // The redirect will happen upon success.
+    
     // Simulate API call
     await new Promise(res => setTimeout(res, 500));
     
@@ -62,7 +64,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const foundAgent = agents.find((a: any) => a.email === credentials.email && a.password === credentials.pass);
        if (foundAgent) {
         if (foundAgent.status === 'removed') {
-            setLoading(false);
             throw new Error('This account has been removed. Please contact support.');
         }
         loggedInUser = { name: foundAgent.name, email: foundAgent.email, role: 'Agent', status: 'active' };
@@ -72,7 +73,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const foundFarmer = farmers.find((f: any) => f.email === credentials.email && f.password === credentials.pass);
       if (foundFarmer) {
         if (foundFarmer.status === 'removed') {
-            setLoading(false);
             throw new Error('This account has been removed. Please contact support.');
         }
         loggedInUser = { name: foundFarmer.name, email: foundFarmer.email, role: 'Farmer', location: foundFarmer.location, status: 'active' };
@@ -93,10 +93,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('agri-login-history', JSON.stringify(loginHistory));
       }
 
+      setLoading(false); // Ensure loading is false before redirect
       const redirectPath = `/${loggedInUser.role.toLowerCase()}/dashboard`;
       router.push(redirectPath);
     } else {
-      setLoading(false);
       throw new Error('Invalid credentials');
     }
   };
