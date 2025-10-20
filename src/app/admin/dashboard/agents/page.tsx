@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 
 type Agent = {
   id: string;
@@ -19,11 +20,20 @@ type Agent = {
   email: string;
   password?: string;
   status: 'active' | 'removed';
+  usageData: { name: string; 'Login Frequency': number; 'Usage Time (hrs)': number }[];
 };
 
-const initialAgents: Agent[] = [
+const initialAgents: Omit<Agent, 'usageData'>[] = [
   { id: 'agent@gmail.com', name: 'Rajesh', email: 'agent@gmail.com', password: '123456', status: 'active' },
 ];
+
+const getWeekNumber = (d: Date): number => {
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+};
+
 
 export default function AgentsPage() {
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -39,14 +49,47 @@ export default function AgentsPage() {
   const loadAgents = () => {
     try {
       const storedAgents = JSON.parse(localStorage.getItem('agri-agents') || JSON.stringify(initialAgents));
-      setAgents(storedAgents);
+      const loginHistory = JSON.parse(localStorage.getItem('agri-login-history') || '{}');
+      const now = new Date();
+      const currentWeek = getWeekNumber(now);
+      const currentYear = now.getFullYear();
+      
+      const formattedAgents = storedAgents.map((agent: any) => {
+        const agentLoginHistory = loginHistory[agent.email] || [];
+        const weeklyLogins = [0, 0, 0, 0];
+
+        agentLoginHistory.forEach((loginTimestamp: string) => {
+            const loginDate = new Date(loginTimestamp);
+            const loginWeek = getWeekNumber(loginDate);
+            const loginYear = loginDate.getFullYear();
+            
+            if (loginYear === currentYear) {
+                const weekDiff = currentWeek - loginWeek;
+                if (weekDiff >= 0 && weekDiff < 4) {
+                    weeklyLogins[3 - weekDiff]++;
+                }
+            }
+        });
+        
+        const usageData = [
+          { name: 'Week 1', 'Login Frequency': weeklyLogins[0], 'Usage Time (hrs)': Math.floor(Math.random() * 8) + 1 },
+          { name: 'Week 2', 'Login Frequency': weeklyLogins[1], 'Usage Time (hrs)': Math.floor(Math.random() * 8) + 1 },
+          { name: 'Week 3', 'Login Frequency': weeklyLogins[2], 'Usage Time (hrs)': Math.floor(Math.random() * 8) + 1 },
+          { name: 'Week 4', 'Login Frequency': weeklyLogins[3], 'Usage Time (hrs)': Math.floor(Math.random() * 8) + 1 },
+        ];
+
+        return { ...agent, id: agent.email, usageData };
+      });
+      
+      setAgents(formattedAgents);
     } catch (error) {
       console.error("Could not load agents from local storage", error);
-      setAgents(initialAgents); // fallback to initial
+      setAgents([]); // fallback to empty
     } finally {
       setLoading(false);
     }
   };
+
 
   useEffect(() => {
     loadAgents();
@@ -62,7 +105,7 @@ export default function AgentsPage() {
         return;
     }
 
-    const newAgent: Agent = {
+    const newAgent: Omit<Agent, 'usageData'> = {
       id: formData.get('email') as string,
       name: formData.get('name') as string,
       email: formData.get('email') as string,
@@ -71,13 +114,14 @@ export default function AgentsPage() {
     };
     
     try {
-      const updatedAgents = [...agents, newAgent];
+      const currentAgents = JSON.parse(localStorage.getItem('agri-agents') || '[]');
+      const updatedAgents = [...currentAgents, newAgent];
       localStorage.setItem('agri-agents', JSON.stringify(updatedAgents));
-      setAgents(updatedAgents);
       toast({
         title: 'Agent Created',
         description: `Account for ${newAgent.name} has been successfully created.`,
       });
+      loadAgents();
       setAddOpen(false);
     } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
@@ -257,6 +301,22 @@ export default function AgentsPage() {
                    </Button>
                </div>
            </div>
+           <div>
+               <Label>Activity (Last 4 Weeks)</Label>
+               <div className="h-40 w-full mt-2">
+                   <ResponsiveContainer width="100%" height="100%">
+                       <BarChart data={agent.usageData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                           <CartesianGrid strokeDasharray="3 3" vertical={false}/>
+                           <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+                           <YAxis fontSize={12} tickLine={false} axisLine={false} domain={[0, 'dataMax + 2']}/>
+                           <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
+                           <Legend wrapperStyle={{fontSize: "12px"}}/>
+                           <Bar dataKey="Login Frequency" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                           <Bar dataKey="Usage Time (hrs)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                       </BarChart>
+                   </ResponsiveContainer>
+               </div>
+           </div>
        </CardContent>
     </Card>
   );
@@ -325,7 +385,7 @@ export default function AgentsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
             Array.from({ length: 1 }).map((_, i) => (
-                <Card key={i}><CardContent className="p-6"><Skeleton className="h-60 w-full" /></CardContent></Card>
+                <Card key={i}><CardContent className="p-6"><Skeleton className="h-80 w-full" /></CardContent></Card>
             ))
         ) : activeAgents.length > 0 ? (
           activeAgents.map((agent) => <AgentCard key={agent.id} agent={agent} />)

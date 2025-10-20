@@ -57,8 +57,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     
     if (credentials.role === 'Admin' && credentials.email === MOCK_USERS.admin.email && credentials.pass === MOCK_USERS.admin.pass) {
       loggedInUser = { name: MOCK_USERS.admin.name, email: MOCK_USERS.admin.email, role: 'Admin', status: 'active' };
-    } else if (credentials.role === 'Agent' && credentials.email === MOCK_USERS.agent.email && credentials.pass === MOCK_USERS.agent.pass) {
-      loggedInUser = { name: MOCK_USERS.agent.name, email: MOCK_USERS.agent.email, role: 'Agent', status: 'active' };
+    } else if (credentials.role === 'Agent') {
+      const agents = JSON.parse(localStorage.getItem('agri-agents') || JSON.stringify([MOCK_USERS.agent]));
+      const foundAgent = agents.find((a: any) => a.email === credentials.email && a.password === credentials.pass);
+       if (foundAgent) {
+        if (foundAgent.status === 'removed') {
+            setLoading(false);
+            throw new Error('This account has been removed. Please contact support.');
+        }
+        loggedInUser = { name: foundAgent.name, email: foundAgent.email, role: 'Agent', status: 'active' };
+      }
     } else if (credentials.role === 'Farmer') {
       const farmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
       const foundFarmer = farmers.find((f: any) => f.email === credentials.email && f.password === credentials.pass);
@@ -75,8 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(loggedInUser);
       localStorage.setItem('agri-user', JSON.stringify(loggedInUser));
 
-      // Track login history for farmers
-      if (loggedInUser.role === 'Farmer') {
+      // Track login history for farmers and agents
+      if (loggedInUser.role === 'Farmer' || loggedInUser.role === 'Agent') {
         const loginHistory = JSON.parse(localStorage.getItem('agri-login-history') || '{}');
         if (!loginHistory[loggedInUser.email]) {
           loginHistory[loggedInUser.email] = [];
