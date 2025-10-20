@@ -19,7 +19,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
 
 
 type SoilTestReport = {
@@ -37,9 +36,8 @@ export default function SoilTestingPage() {
     const [loading, setLoading] = useState(true);
     const [isUploadOpen, setUploadOpen] = useState(false);
     const { toast } = useToast();
-    const { user } = useAuth();
 
-    useEffect(() => {
+    const loadReports = () => {
         try {
             const storedReports = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
             setReports(storedReports);
@@ -48,6 +46,10 @@ export default function SoilTestingPage() {
         } finally {
             setLoading(false);
         }
+    }
+
+    useEffect(() => {
+        loadReports();
     }, []);
 
     const handleUploadSoilTest = (event: React.FormEvent<HTMLFormElement>) => {
@@ -65,14 +67,19 @@ export default function SoilTestingPage() {
         };
         
         try {
-            const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
-            // Check if farmer exists
             const farmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
-            if (!farmers.some((f: any) => f.name === newTest.farmerName)) {
-                toast({title: "Error", description: "This farmer does not exist.", variant: "destructive"});
+            const farmerExists = farmers.some((f: any) => f.name.toLowerCase() === newTest.farmerName.toLowerCase());
+
+            if (!farmerExists) {
+                toast({
+                    title: "Farmer Not Found",
+                    description: `No farmer with the name "${newTest.farmerName}" exists. Please check the name and try again.`,
+                    variant: "destructive"
+                });
                 return;
             }
-            
+
+            const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
             const updatedTests = [...allTests, newTest];
             localStorage.setItem('agri-soil-tests', JSON.stringify(updatedTests));
             setReports(updatedTests); // Update state to re-render table
