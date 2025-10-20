@@ -53,6 +53,10 @@ type Sale = {
   imageUrl: string;
 };
 
+// List of allowed domains for next/image
+const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
+
+
 export default function SellingPage() {
   const [sales, setSales] = useState<Sale[]>([]);
   const [isAddOpen, setAddOpen] = useState(false);
@@ -187,12 +191,26 @@ export default function SellingPage() {
   }, [sales]);
 
 
-  const SaleCard = ({ sale, isDeleted = false }: { sale: Sale, isDeleted?: boolean }) => (
+  const SaleCard = ({ sale, isDeleted = false }: { sale: Sale, isDeleted?: boolean }) => {
+    
+    // Validate image URL to prevent Next/Image errors
+    let imageUrl = sale.imageUrl;
+    try {
+      const url = new URL(sale.imageUrl);
+      if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+        imageUrl = `https://picsum.photos/seed/${sale.crop.toLowerCase()}/400/300`;
+      }
+    } catch (e) {
+      // If URL is invalid, fallback to placeholder
+      imageUrl = `https://picsum.photos/seed/${sale.crop.toLowerCase()}/400/300`;
+    }
+
+    return (
      <Card key={sale.id} className={`flex flex-col ${isDeleted ? 'opacity-60 bg-muted/30' : ''}`}>
         <CardHeader className="p-0">
             <div className="relative h-48 w-full">
                 <Image 
-                    src={sale.imageUrl} 
+                    src={imageUrl} 
                     alt={sale.crop} 
                     fill 
                     className="object-cover rounded-t-lg"
@@ -240,7 +258,7 @@ export default function SellingPage() {
             </DropdownMenu>
         </CardFooter>
     </Card>
-  )
+  )}
 
   return (
     <div>
