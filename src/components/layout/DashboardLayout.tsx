@@ -100,6 +100,9 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
                 <DropdownMenuItem>English</DropdownMenuItem>
                 <DropdownMenuItem>हिन्दी (Hindi)</DropdownMenuItem>
                 <DropdownMenuItem>ಕನ್ನಡ (Kannada)</DropdownMenuItem>
+                <DropdownMenuItem>தமிழ் (Tamil)</DropdownMenuItem>
+                <DropdownMenuItem>తెలుగు (Telugu)</DropdownMenuItem>
+                <DropdownMenuItem>मराठी (Marathi)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
              <DropdownMenu>
