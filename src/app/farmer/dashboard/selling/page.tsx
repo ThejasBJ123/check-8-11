@@ -1,18 +1,20 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Download,
   MoreHorizontal,
   PlusCircle,
   Image as ImageIcon,
+  Undo,
 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -39,6 +41,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Separator } from '@/components/ui/separator';
 
 type Sale = {
   id: string;
@@ -46,7 +49,7 @@ type Sale = {
   crop: string;
   quantity: string;
   price: string;
-  status: 'Available' | 'Sold';
+  status: 'Available' | 'Sold' | 'Deleted';
   imageUrl: string;
 };
 
@@ -146,15 +149,26 @@ export default function SellingPage() {
 
   const handleDeleteClick = (saleId: string) => {
     const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
-    const updatedAllSales = allSales.filter((s: Sale) => s.id !== saleId);
+    const updatedAllSales = allSales.map((s: Sale) => s.id === saleId ? {...s, status: 'Deleted'} : s);
     updateLocalStorage(updatedAllSales);
-    setSales(sales.filter((s) => s.id !== saleId));
+    setSales(sales.map((s) => s.id === saleId ? {...s, status: 'Deleted'} : s));
     toast({
-      title: 'Listing Deleted',
-      description: 'The sale listing has been removed.',
+      title: 'Listing Removed',
+      description: 'The sale listing has been moved to the deleted section.',
       variant: 'destructive',
     });
   };
+
+  const handleRestoreClick = (saleId: string) => {
+    const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+    const updatedAllSales = allSales.map((s: Sale) => s.id === saleId ? {...s, status: 'Available'} : s);
+    updateLocalStorage(updatedAllSales);
+    setSales(sales.map((s) => s.id === saleId ? {...s, status: 'Available'} : s));
+    toast({
+      title: 'Listing Restored',
+      description: 'The sale listing is now available again.',
+    });
+  }
   
   const handleDownload = () => {
     toast({
@@ -162,6 +176,71 @@ export default function SellingPage() {
         description: 'Your sales history will be downloaded shortly.',
     })
   }
+
+  const { availableItems, soldItems, deletedItems } = useMemo(() => {
+    return sales.reduce((acc, sale) => {
+        if (sale.status === 'Available') acc.availableItems.push(sale);
+        else if (sale.status === 'Sold') acc.soldItems.push(sale);
+        else if (sale.status === 'Deleted') acc.deletedItems.push(sale);
+        return acc;
+    }, { availableItems: [] as Sale[], soldItems: [] as Sale[], deletedItems: [] as Sale[] });
+  }, [sales]);
+
+
+  const SaleCard = ({ sale, isDeleted = false }: { sale: Sale, isDeleted?: boolean }) => (
+     <Card key={sale.id} className={`flex flex-col ${isDeleted ? 'opacity-60 bg-muted/30' : ''}`}>
+        <CardHeader className="p-0">
+            <div className="relative h-48 w-full">
+                <Image 
+                    src={sale.imageUrl} 
+                    alt={sale.crop} 
+                    fill 
+                    className="object-cover rounded-t-lg"
+                    data-ai-hint="crop photo"
+                />
+                 <Badge className="absolute top-2 right-2" variant={sale.status === 'Sold' ? 'secondary' : sale.status === 'Deleted' ? 'destructive' : 'default'}>
+                    {sale.status}
+                </Badge>
+            </div>
+        </CardHeader>
+        <CardContent className="p-4 flex-grow">
+        <h3 className="text-lg font-bold">{sale.crop}</h3>
+        <p className="text-muted-foreground">{sale.quantity}</p>
+        <p className="text-xl font-semibold mt-2">{sale.price}</p>
+        </CardContent>
+        <CardFooter className="p-4 pt-0">
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full">
+                    <MoreHorizontal className="mr-2 h-4 w-4" />
+                    Manage
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+                {sale.status === 'Deleted' ? (
+                     <DropdownMenuItem onClick={() => handleRestoreClick(sale.id)}>
+                        <Undo className="mr-2 h-4 w-4" />
+                        Restore
+                    </DropdownMenuItem>
+                ) : (
+                    <>
+                        <DropdownMenuItem onClick={() => handleEditClick(sale)} disabled={sale.status === 'Sold'}>
+                            Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                            className="text-destructive"
+                            onClick={() => handleDeleteClick(sale.id)}
+                        >
+                            Delete
+                        </DropdownMenuItem>
+                    </>
+                )}
+            </DropdownMenuContent>
+            </DropdownMenu>
+        </CardFooter>
+    </Card>
+  )
 
   return (
     <div>
@@ -229,63 +308,41 @@ export default function SellingPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {loading ? (
-            Array.from({length: 4}).map((_, i) => 
-                <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>
-            )
-        ) : sales.length > 0 ? (
-            sales.map((sale) => (
-            <Card key={sale.id} className="flex flex-col">
-                <CardHeader className="p-0">
-                    <div className="relative h-48 w-full">
-                        <Image 
-                            src={sale.imageUrl} 
-                            alt={sale.crop} 
-                            fill 
-                            className="object-cover rounded-t-lg"
-                            data-ai-hint="crop photo"
-                        />
-                         <Badge className="absolute top-2 right-2" variant={sale.status === 'Sold' ? 'destructive' : 'default'}>
-                            {sale.status}
-                        </Badge>
-                    </div>
-                </CardHeader>
-                <CardContent className="p-4 flex-grow">
-                <h3 className="text-lg font-bold">{sale.crop}</h3>
-                <p className="text-muted-foreground">{sale.quantity}</p>
-                <p className="text-xl font-semibold mt-2">{sale.price}</p>
-                </CardContent>
-                <CardFooter className="p-4 pt-0">
-                    <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="w-full" disabled={sale.status === 'Sold'}>
-                            <MoreHorizontal className="mr-2 h-4 w-4" />
-                            Manage
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                        <DropdownMenuItem onClick={() => handleEditClick(sale)}>
-                        Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                        className="text-destructive"
-                        onClick={() => handleDeleteClick(sale.id)}
-                        >
-                        Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                    </DropdownMenu>
-                </CardFooter>
-            </Card>
-            ))
-        ) : (
-            <div className="col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-4 text-center text-muted-foreground py-24">
-                <p>You haven't listed any crops for sale yet.</p>
+       <div>
+        <h2 className="text-2xl font-bold tracking-tight">Available for Sale</h2>
+        <Separator className="my-4"/>
+         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {loading ? (
+                Array.from({length: 2}).map((_, i) => 
+                    <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>
+                )
+            ) : availableItems.length > 0 ? (
+                availableItems.map((sale) => <SaleCard key={sale.id} sale={sale} />)
+            ) : (
+                <div className="col-span-full text-center text-muted-foreground py-10">
+                    <p>You haven't listed any crops for sale yet.</p>
+                </div>
+            )}
+        </div>
+       </div>
+
+       {soldItems.length > 0 && <div className="mt-12">
+            <h2 className="text-2xl font-bold tracking-tight">Sold Items</h2>
+            <Separator className="my-4"/>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {soldItems.map((sale) => <SaleCard key={sale.id} sale={sale} />)}
             </div>
-        )}
-      </div>
+       </div>}
       
+       {deletedItems.length > 0 && <div className="mt-12">
+            <h2 className="text-2xl font-bold tracking-tight">Deleted Listings</h2>
+            <Separator className="my-4"/>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {deletedItems.map((sale) => <SaleCard key={sale.id} sale={sale} isDeleted={true} />)}
+            </div>
+       </div>}
+
+
       {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setEditOpen}>
             <DialogContent>
