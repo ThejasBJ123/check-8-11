@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -96,7 +96,7 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
   if (!isOpen) return null;
 
   return (
-    <Card className="fixed bottom-24 right-6 w-80 h-[28rem] flex flex-col shadow-2xl z-50">
+    <Card className="fixed bottom-24 right-6 w-96 h-[32rem] flex flex-col shadow-2xl z-50">
       <CardHeader className="flex flex-row items-center justify-between p-4 border-b">
         <CardTitle className="text-lg flex items-center gap-2">
           <Bot className="h-6 w-6" /> AI Assistant
@@ -110,11 +110,11 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
             <div className="p-4 space-y-4">
                 {messages.map((message, index) => (
                     <div key={index} className={cn('flex items-start gap-3', message.role === 'user' ? 'justify-end' : 'justify-start')}>
-                    {message.role === 'model' && <Bot className="h-6 w-6 text-primary shrink-0" />}
-                    <div className={cn('p-3 rounded-lg max-w-xs', message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+                    {message.role === 'model' && <Bot className="h-6 w-6 text-primary shrink-0 mt-1" />}
+                    <div className={cn('p-3 rounded-lg max-w-sm', message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
                         <p className="text-sm whitespace-pre-wrap">{message.content}</p>
                     </div>
-                    {message.role === 'user' && <User className="h-6 w-6 text-muted-foreground shrink-0" />}
+                    {message.role === 'user' && <User className="h-6 w-6 text-muted-foreground shrink-0 mt-1" />}
                     </div>
                 ))}
                 {isLoading && (
@@ -137,7 +137,7 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
             onKeyPress={handleKeyPress}
             disabled={isLoading}
           />
-          <Button onClick={handleSend} size="icon" disabled={isLoading}>
+          <Button onClick={handleSend} size="icon" disabled={isLoading || !input.trim()}>
             <Send className="h-4 w-4" />
           </Button>
         </div>
