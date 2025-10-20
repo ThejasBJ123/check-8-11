@@ -278,7 +278,7 @@ export default function FarmersPage() {
   };
   
   const FarmerCard = ({ farmer }: { farmer: Farmer }) => (
-    <Card className={`flex flex-col ${farmer.status === 'removed' ? 'opacity-60' : ''}`}>
+    <Card className={`flex flex-col ${farmer.status === 'removed' ? 'opacity-60 bg-muted/30' : ''}`}>
        <CardHeader>
            <div className="flex justify-between items-start">
                <div className="flex items-center gap-4">
@@ -436,9 +436,13 @@ export default function FarmersPage() {
         ) : activeFarmers.length > 0 ? (
           activeFarmers.map((farmer) => <FarmerCard key={farmer.id} farmer={farmer} />)
         ) : (
-            <div className="col-span-full text-center h-24 py-10">No active farmers found.</div>
+            !loading && farmers.length > 0 && <div className="col-span-full text-center h-24 py-10">No active farmers match your search.</div>
         )}
       </div>
+
+      {loading && activeFarmers.length === 0 && removedFarmers.length === 0 && (
+         <div className="col-span-full text-center h-24 py-10">No farmers found.</div>
+      )}
 
       {removedFarmers.length > 0 && (
         <div className="mt-12">
