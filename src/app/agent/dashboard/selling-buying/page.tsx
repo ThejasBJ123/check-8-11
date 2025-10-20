@@ -19,6 +19,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
+import { Separator } from '@/components/ui/separator';
 
 type Product = {
   id: string;
@@ -33,19 +34,17 @@ type Product = {
 export default function SellingBuyingPage() {
   const { toast } = useToast();
   const [filter, setFilter] = useState('');
-  const [products, setProducts] = useState<Product[]>([]);
+  const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
+  const [soldProducts, setSoldProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
   
-  useEffect(() => {
+  const loadProducts = () => {
     try {
       const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
-      const availableProducts = allSales.filter(
-        (sale: any) => sale.status === 'Available'
-      );
       
-      const formattedProducts = availableProducts.map((sale: any) => ({
+      const formattedProducts = allSales.map((sale: any) => ({
         id: sale.id,
         name: sale.crop,
         seller: sale.farmerName,
@@ -54,13 +53,20 @@ export default function SellingBuyingPage() {
         imageUrl: sale.imageUrl,
         status: sale.status,
       }));
-      setProducts(formattedProducts);
+
+      setAvailableProducts(formattedProducts.filter((p: Product) => p.status === 'Available'));
+      setSoldProducts(formattedProducts.filter((p: Product) => p.status === 'Sold').reverse()); // show most recent first
+
     } catch (error) {
       console.error("Could not load sales data from local storage", error);
       toast({ title: 'Error', description: 'Could not load products.', variant: 'destructive'});
     } finally {
         setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    loadProducts();
   }, [toast]);
 
   const handleBuyClick = (product: Product) => {
@@ -77,8 +83,9 @@ export default function SellingBuyingPage() {
             );
             localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
 
-            // Remove the product from the current view
-            setProducts(products.filter(p => p.id !== selectedProduct.id));
+            // Move product from available to sold
+            setAvailableProducts(prev => prev.filter(p => p.id !== selectedProduct.id));
+            setSoldProducts(prev => [{...selectedProduct, status: 'Sold'}, ...prev]);
 
             toast({
                 title: 'Purchase Confirmed',
@@ -97,10 +104,40 @@ export default function SellingBuyingPage() {
   };
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) =>
+    return availableProducts.filter((product) =>
       product.name.toLowerCase().includes(filter.toLowerCase())
     );
-  }, [products, filter]);
+  }, [availableProducts, filter]);
+
+  const ProductCard = ({ product, isSold = false }: { product: Product, isSold?: boolean }) => (
+    <Card className="flex flex-col">
+      <CardHeader className="p-0">
+        <div className="relative h-48 w-full">
+          <Image 
+            src={product.imageUrl} 
+            alt={product.name} 
+            fill 
+            className="object-cover rounded-t-lg"
+            data-ai-hint="product photo"
+          />
+          <Badge className="absolute top-2 right-2" variant={isSold ? 'destructive' : 'secondary'}>
+            {isSold ? 'Sold' : `${product.quantity} left`}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 flex-grow">
+        <h3 className="text-lg font-bold">{product.name}</h3>
+        <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
+        <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
+      </CardContent>
+      <CardFooter className="p-4 pt-0">
+        <Button className="w-full" onClick={() => !isSold && handleBuyClick(product)} disabled={isSold}>
+          <ShoppingCart className="mr-2 h-4 w-4" />
+          {isSold ? 'Managed' : 'Manage'}
+        </Button>
+      </CardFooter>
+    </Card>
+  );
 
   return (
     <div>
@@ -168,33 +205,7 @@ export default function SellingBuyingPage() {
             ))
         ) : filteredProducts.length > 0 ? (
           filteredProducts.map((product) => (
-            <Card key={product.id} className="flex flex-col">
-              <CardHeader className="p-0">
-                <div className="relative h-48 w-full">
-                  <Image 
-                    src={product.imageUrl} 
-                    alt={product.name} 
-                    fill 
-                    className="object-cover rounded-t-lg"
-                    data-ai-hint="product photo"
-                  />
-                  <Badge className="absolute top-2 right-2" variant="secondary">
-                    {product.quantity} left
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="p-4 flex-grow">
-                <h3 className="text-lg font-bold">{product.name}</h3>
-                <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
-                <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
-              </CardContent>
-              <CardFooter className="p-4 pt-0">
-                <Button className="w-full" onClick={() => handleBuyClick(product)}>
-                  <ShoppingCart className="mr-2 h-4 w-4" />
-                  Manage
-                </Button>
-              </CardFooter>
-            </Card>
+            <ProductCard key={product.id} product={product} />
           ))
         ) : (
           <div className="col-span-full text-center py-24 text-muted-foreground">
@@ -202,6 +213,19 @@ export default function SellingBuyingPage() {
           </div>
         )}
       </div>
+
+      {soldProducts.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold tracking-tight">Recently Sold</h2>
+            <Separator className="my-4"/>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {soldProducts.map((product) => (
+                    <ProductCard key={product.id} product={product} isSold={true} />
+                ))}
+            </div>
+          </div>
+      )}
+
 
        <Dialog open={isConfirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
