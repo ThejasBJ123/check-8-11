@@ -78,7 +78,7 @@ export default function AgentsPage() {
           { name: 'Week 4', 'Login Frequency': weeklyLogins[3], 'Usage Time (hrs)': Math.floor(Math.random() * 8) + 1 },
         ];
 
-        return { ...agent, id: agent.email, usageData };
+        return { ...agent, id: agent.email, usageData, status: agent.status || 'active' };
       });
       
       setAgents(formattedAgents);
