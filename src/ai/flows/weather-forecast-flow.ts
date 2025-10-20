@@ -44,6 +44,6 @@ The output must be in the specified JSON format. The 'condition' fields must be 
       }
     });
 
-    return llmResponse.output()!;
+    return llmResponse.output!;
   }
 );
