@@ -31,22 +31,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const loadUserFromStorage = useCallback(() => {
-    try {
-      const storedUser = localStorage.getItem('agri-user');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-    } catch (error) {
-      console.error("Failed to parse user from localStorage", error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
+    const loadUserFromStorage = () => {
+        try {
+          const storedUser = localStorage.getItem('agri-user');
+          if (storedUser) {
+            setUser(JSON.parse(storedUser));
+          }
+        } catch (error) {
+          console.error("Failed to parse user from localStorage", error);
+        } finally {
+          setLoading(false);
+        }
+    };
+    
     loadUserFromStorage();
-  }, [loadUserFromStorage]);
+  }, []);
 
   const login = async (credentials: { email: string; pass: string; role: 'Farmer' | 'Agent' | 'Admin' }) => {
     setLoading(true);
