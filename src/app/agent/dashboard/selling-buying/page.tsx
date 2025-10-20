@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, PlusCircle, Filter, ShoppingCart } from 'lucide-react';
+import { Download, PlusCircle, Filter, ShoppingCart, MoreHorizontal } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 type Product = {
   id: string;
@@ -103,6 +104,30 @@ export default function SellingBuyingPage() {
     setSelectedProduct(null);
   };
 
+  const handleUndoSale = (productToUndo: Product) => {
+    try {
+        const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+        const updatedSales = allSales.map((sale: any) => 
+            sale.id === productToUndo.id ? { ...sale, status: 'Available' } : sale
+        );
+        localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
+
+        setSoldProducts(prev => prev.filter(p => p.id !== productToUndo.id));
+        setAvailableProducts(prev => [{...productToUndo, status: 'Available'}, ...prev]);
+
+        toast({
+            title: 'Sale Undone',
+            description: `${productToUndo.name} is now available for sale again.`,
+        });
+    } catch (error) {
+        toast({
+            title: 'Update Failed',
+            description: 'Could not undo the sale.',
+            variant: 'destructive'
+        });
+    }
+  };
+
   const filteredProducts = useMemo(() => {
     return availableProducts.filter((product) =>
       product.name.toLowerCase().includes(filter.toLowerCase())
@@ -131,10 +156,26 @@ export default function SellingBuyingPage() {
         <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <Button className="w-full" onClick={() => !isSold && handleBuyClick(product)} disabled={isSold}>
-          <ShoppingCart className="mr-2 h-4 w-4" />
-          {isSold ? 'Managed' : 'Manage'}
-        </Button>
+        {isSold ? (
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" className="w-full">
+                        <MoreHorizontal className="mr-2 h-4 w-4" />
+                        Managed
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => handleUndoSale(product)}>
+                        Undo Sale
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        ) : (
+            <Button className="w-full" onClick={() => handleBuyClick(product)}>
+                <ShoppingCart className="mr-2 h-4 w-4" />
+                Manage
+            </Button>
+        )}
       </CardFooter>
     </Card>
   );
