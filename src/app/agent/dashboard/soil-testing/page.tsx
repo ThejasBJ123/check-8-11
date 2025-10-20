@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, MoreHorizontal, Upload, TestTube2 } from 'lucide-react';
+import { Download, MoreHorizontal, Upload, TestTube2, BrainCircuit } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { cropSuggestionFromSoil } from '@/ai/flows/crop-suggestion-from-soil-flow';
 
 type SoilTestReport = {
   id: string;
@@ -89,6 +90,35 @@ export default function SoilTestingPage() {
             toast({title: "Error", description: "Could not save the soil test.", variant: "destructive"});
         }
     };
+    
+    const handleSuggestCrops = async (report: SoilTestReport) => {
+        toast({ title: 'Generating Suggestions', description: 'AI is analyzing the soil report...' });
+        try {
+          const result = await cropSuggestionFromSoil({
+            nitrogenLevel: report.nitrogen,
+            phosphorusLevel: report.phosphorus,
+            potassiumLevel: report.potassium,
+            phLevel: report.ph,
+          });
+    
+          // Store the suggestion
+          const allSuggestions = JSON.parse(localStorage.getItem('agri-suggestions') || '[]');
+          const newSuggestion = {
+            id: `SUGGESTION_${Date.now()}`,
+            farmerName: report.farmerName,
+            reportId: report.id,
+            recommendations: result.recommendations,
+            timestamp: new Date().toISOString(),
+          };
+          const updatedSuggestions = [...allSuggestions, newSuggestion];
+          localStorage.setItem('agri-suggestions', JSON.stringify(updatedSuggestions));
+    
+          toast({ title: 'Suggestions Ready!', description: `Crop suggestions for ${report.farmerName} have been saved.` });
+        } catch (error) {
+          console.error("Failed to get crop suggestions", error);
+          toast({ title: "Error", description: "Could not generate AI crop suggestions.", variant: "destructive" });
+        }
+      };
 
     const handleDownloadAll = () => {
         toast({ title: "Download Started", description: "All soil test reports are being downloaded." });
@@ -192,6 +222,10 @@ export default function SoilTestingPage() {
                             </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleSuggestCrops(report)}>
+                                <BrainCircuit className="mr-2 h-4 w-4"/>
+                                Suggest Crops
+                            </DropdownMenuItem>
                             <DropdownMenuItem>View Details</DropdownMenuItem>
                             <DropdownMenuItem>Download PDF</DropdownMenuItem>
                             <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>

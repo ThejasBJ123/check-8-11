@@ -1,19 +1,28 @@
 'use client';
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2 } from "lucide-react";
+import { Loader2, BrainCircuit } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
+import { useAuth } from "@/hooks/useAuth";
 import { cropRecommendation } from "@/ai/flows/crop-recommendation-flow";
 import { smartFarmingSuggestions } from "@/ai/flows/smart-farming-suggestions-flow";
 import { soilHealthAdvice } from "@/ai/flows/soil-health-advice-flow";
 
+type Suggestion = {
+  id: string;
+  farmerName: string;
+  reportId: string;
+  recommendations: { cropName: string; reasoning: string }[];
+  timestamp: string;
+};
+
 export default function AIToolsPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
 
   // State for Crop Recommendation
   const [location, setLocation] = useState('');
@@ -34,6 +43,22 @@ export default function AIToolsPage() {
   const [targetCrop, setTargetCrop] = useState('');
   const [soilHealthLoading, setSoilHealthLoading] = useState(false);
   const [soilHealthResult, setSoilHealthResult] = useState<any>(null);
+
+  // State for Agent Suggestions
+  const [agentSuggestions, setAgentSuggestions] = useState<Suggestion[]>([]);
+
+  useEffect(() => {
+    if (user?.name) {
+      try {
+        const allSuggestions = JSON.parse(localStorage.getItem('agri-suggestions') || '[]');
+        const userSuggestions = allSuggestions.filter((s: Suggestion) => s.farmerName === user.name);
+        setAgentSuggestions(userSuggestions.reverse()); // Show most recent first
+      } catch (error) {
+        console.error("Could not load suggestions from local storage", error);
+      }
+    }
+  }, [user]);
+
 
   const handleCropRecommendation = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +114,31 @@ export default function AIToolsPage() {
         AI Tools
       </h1>
       <p className="text-muted-foreground">Get AI-powered insights and recommendations for your farm.</p>
+
+      {agentSuggestions.length > 0 && (
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BrainCircuit className="text-primary"/>
+              Crop Suggestions from your Agent
+            </CardTitle>
+            <CardDescription>Your agent has generated these crop suggestions based on your recent soil tests.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {agentSuggestions.map(suggestion => (
+              <div key={suggestion.id} className="rounded-md border bg-muted p-4">
+                 <h4 className="font-semibold">Suggestions from Soil Report <span className="font-normal text-muted-foreground text-sm">{suggestion.reportId}</span></h4>
+                 <p className="text-xs text-muted-foreground mb-2">Generated on: {new Date(suggestion.timestamp).toLocaleDateString()}</p>
+                 <ul className="list-disc pl-5 mt-2 space-y-1">
+                  {suggestion.recommendations.map((rec, index) => (
+                    <li key={index}><strong>{rec.cropName}:</strong> {rec.reasoning}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="mt-8 grid gap-8 md:grid-cols-1 lg:grid-cols-2">
         <Card>

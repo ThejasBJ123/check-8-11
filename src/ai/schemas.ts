@@ -125,3 +125,20 @@ export const DiagnosePlantOutputSchema = z.object({
   }),
 });
 export type DiagnosePlantOutput = z.infer<typeof DiagnosePlantOutputSchema>;
+
+// Schema for Crop Suggestion from Soil Data
+export const CropSuggestionFromSoilInputSchema = z.object({
+  nitrogenLevel: z.number().describe('The nitrogen level in the soil (e.g., in kg/ha).'),
+  phosphorusLevel: z.number().describe('The phosphorus level in the soil (e.g., in kg/ha).'),
+  potassiumLevel: z.number().describe('The potassium level in the soil (e.g., in kg/ha).'),
+  phLevel: z.number().describe('The pH level of the soil.'),
+});
+export type CropSuggestionFromSoilInput = z.infer<typeof CropSuggestionFromSoilInputSchema>;
+
+export const CropSuggestionFromSoilOutputSchema = z.object({
+  recommendations: z.array(z.object({
+    cropName: z.string().describe('The name of the recommended crop.'),
+    reasoning: z.string().describe('The reason this crop is recommended based on the soil data.'),
+  })),
+});
+export type CropSuggestionFromSoilOutput = z.infer<typeof CropSuggestionFromSoilOutputSchema>;
