@@ -7,6 +7,7 @@ import { Download, MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/hooks/use-toast';
 
 type Sale = {
   id: string;
@@ -15,33 +16,68 @@ type Sale = {
   quantity: string;
   price: string;
   buyer?: string;
-  status: 'Available' | 'Sold' | 'Pending';
+  status: 'Available' | 'Sold';
 };
-
 
 export default function SellingPage() {
   const [sales, setSales] = useState<Sale[]>([]);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
-  useEffect(() => {
+  const loadSales = () => {
+    setLoading(true);
     try {
       const storedSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
-      // Map farmerName to farmer to match original component's expectation if needed, or adjust table
-      const formattedSales = storedSales.map((s: any) => ({...s, farmer: s.farmerName, buyer: 'N/A' }));
+      const formattedSales = storedSales.map((s: any) => ({
+        id: s.id,
+        farmerName: s.farmerName,
+        crop: s.crop,
+        quantity: s.quantity,
+        price: s.price,
+        status: s.status,
+        buyer: s.status === 'Sold' ? 'Agent/Admin' : 'N/A', // Simplified buyer logic
+      }));
       setSales(formattedSales);
     } catch (error) {
       console.error("Could not load sales from local storage", error);
+      toast({ title: "Error", description: "Failed to load sales data.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, []);
+  };
+  
+  useEffect(() => {
+    loadSales();
+  }, [toast]);
+
+  const handleUpdateStatus = (saleId: string, newStatus: 'Available' | 'Sold') => {
+    try {
+        const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+        const updatedSales = allSales.map((sale: any) => 
+            sale.id === saleId ? { ...sale, status: newStatus } : sale
+        );
+        localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
+        setSales(prevSales => prevSales.map(s => s.id === saleId ? {...s, status: newStatus, buyer: newStatus === 'Sold' ? 'Agent/Admin' : 'N/A'} : s));
+
+        toast({
+            title: 'Status Updated',
+            description: `Sale ${saleId} has been marked as ${newStatus}.`,
+        });
+    } catch (error) {
+         toast({
+            title: 'Update Failed',
+            description: 'Could not update the sale status.',
+            variant: 'destructive'
+        });
+    }
+  };
 
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="font-headline text-3xl font-bold tracking-tight">Selling</h1>
-          <p className="text-muted-foreground">Monitor ongoing and completed crop sales.</p>
+          <p className="text-muted-foreground">Monitor ongoing and completed crop sales across the platform.</p>
         </div>
         <Button variant="outline">
           <Download className="mr-2 h-4 w-4" />
@@ -65,7 +101,7 @@ export default function SellingPage() {
           </TableHeader>
           <TableBody>
             {loading ? (
-                Array.from({ length: 3 }).map((_, i) => (
+                Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
                         <TableCell><Skeleton className="h-5 w-24" /></TableCell>
                         <TableCell><Skeleton className="h-5 w-32" /></TableCell>
@@ -87,7 +123,7 @@ export default function SellingPage() {
                 <TableCell>{sale.price}</TableCell>
                 <TableCell>{sale.buyer || 'N/A'}</TableCell>
                 <TableCell>
-                  <Badge variant={sale.status === 'Sold' ? 'default' : 'secondary'}>
+                   <Badge variant={sale.status === 'Sold' ? 'destructive' : 'default'}>
                     {sale.status}
                   </Badge>
                 </TableCell>
@@ -100,7 +136,11 @@ export default function SellingPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem>View Details</DropdownMenuItem>
-                      <DropdownMenuItem>Update Status</DropdownMenuItem>
+                       {sale.status === 'Available' ? (
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(sale.id, 'Sold')}>Mark as Sold</DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem onClick={() => handleUpdateStatus(sale.id, 'Available')}>Mark as Available</DropdownMenuItem>
+                      )}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

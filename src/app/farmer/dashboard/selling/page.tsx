@@ -38,6 +38,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type Sale = {
   id: string;
@@ -56,21 +57,30 @@ export default function SellingPage() {
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadSales = () => {
     if (!user) return;
+    setLoading(true);
     try {
         const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
         const userSales = allSales.filter((sale: Sale) => sale.farmerName === user.name);
         setSales(userSales);
     } catch (error) {
         console.error("Could not load sales from local storage", error);
+        toast({ title: "Error", description: "Failed to load your sale listings.", variant: "destructive" });
+    } finally {
+        setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadSales();
   }, [user]);
 
-  const updateLocalStorage = (updatedSales: Sale[]) => {
+  const updateLocalStorage = (updatedAllSales: Sale[]) => {
     try {
-      localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
+      localStorage.setItem('agri-sales', JSON.stringify(updatedAllSales));
     } catch (error) {
       console.error("Failed to save sales to local storage", error);
       toast({ title: "Error", description: "Could not save changes.", variant: "destructive" });
@@ -106,7 +116,7 @@ export default function SellingPage() {
       // Editing
       const updatedAllSales = allSales.map((s: Sale) => (s.id === saleId ? { ...s, ...saleData } : s));
       updateLocalStorage(updatedAllSales);
-      setSales(updatedAllSales.filter((s: Sale) => s.farmerName === user.name));
+      loadSales();
       toast({
         title: 'Listing Updated',
         description: `Your ${saleData.crop} listing has been updated.`,
@@ -120,7 +130,7 @@ export default function SellingPage() {
       };
       const updatedAllSales = [...allSales, newSale];
       updateLocalStorage(updatedAllSales);
-      setSales(prev => [...prev, newSale]);
+      loadSales();
       toast({
         title: 'Listing Added',
         description: `${newSale.crop} has been listed for sale.`,
@@ -220,7 +230,11 @@ export default function SellingPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {sales.length > 0 ? (
+        {loading ? (
+            Array.from({length: 4}).map((_, i) => 
+                <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>
+            )
+        ) : sales.length > 0 ? (
             sales.map((sale) => (
             <Card key={sale.id} className="flex flex-col">
                 <CardHeader className="p-0">
@@ -232,7 +246,7 @@ export default function SellingPage() {
                             className="object-cover rounded-t-lg"
                             data-ai-hint="crop photo"
                         />
-                        <Badge className="absolute top-2 right-2" variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
+                         <Badge className="absolute top-2 right-2" variant={sale.status === 'Sold' ? 'destructive' : 'default'}>
                             {sale.status}
                         </Badge>
                     </div>
@@ -245,7 +259,7 @@ export default function SellingPage() {
                 <CardFooter className="p-4 pt-0">
                     <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="w-full">
+                        <Button variant="outline" className="w-full" disabled={sale.status === 'Sold'}>
                             <MoreHorizontal className="mr-2 h-4 w-4" />
                             Manage
                         </Button>
