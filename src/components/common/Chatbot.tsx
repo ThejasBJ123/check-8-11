@@ -1,5 +1,5 @@
 'use client';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { Bot, User, Send, X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { chat } from '@/ai/flows/chat-flow';
 import type { ChatMessage } from '@/ai/schemas';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ChatbotProps {
   isOpen: boolean;
@@ -18,19 +19,42 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const { user } = useAuth();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen && messages.length === 0) {
-      setMessages([
-        { role: 'model', content: 'Hello! How can I help you with your farm today?' }
-      ]);
+    if (isOpen) {
+      if (messages.length === 0) {
+        setMessages([
+          { role: 'model', content: 'Hello! How can I help you with your farm today?' }
+        ]);
+      }
+      if (!sessionId) {
+        setSessionId(`CHAT_${Date.now()}`);
+      }
+    } else if (sessionId && user) { // Save on close
+      try {
+        const allChats = JSON.parse(localStorage.getItem('agri-chat-history') || '[]');
+        const newChat = {
+          id: sessionId,
+          farmerName: user.name,
+          timestamp: new Date().toISOString(),
+          messages: messages,
+        };
+        const updatedChats = [...allChats, newChat];
+        localStorage.setItem('agri-chat-history', JSON.stringify(updatedChats));
+      } catch (error) {
+        console.error("Could not save chat history", error);
+      }
+      // Reset for next session
+      setMessages([]);
+      setSessionId(null);
     }
-  }, [isOpen, messages.length]);
+  }, [isOpen, messages, sessionId, user]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
-        // A workaround to scroll to bottom. The underlying component does not expose a imperative handle.
         const viewport = scrollAreaRef.current.querySelector('div');
         if (viewport) {
             viewport.scrollTop = viewport.scrollHeight;
@@ -42,13 +66,14 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
     if (!input.trim()) return;
 
     const userMessage: ChatMessage = { role: 'user', content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const newMessages = [...messages, userMessage];
+    setMessages(newMessages);
     setInput('');
     setIsLoading(true);
 
     try {
       const result = await chat({
-        history: [...messages, userMessage],
+        history: newMessages,
         newMessage: input,
       });
       const modelMessage: ChatMessage = { role: 'model', content: result.response };
