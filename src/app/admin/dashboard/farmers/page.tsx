@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Download, Search, MoreHorizontal, UserPlus, Eye, EyeOff } from 'lucide-react';
+import { Download, Search, MoreHorizontal, UserPlus, Eye, EyeOff, Trash2, Edit, User as UserIcon } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
@@ -41,6 +41,9 @@ export default function FarmersPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddOpen, setAddOpen] = useState(false);
+  const [isEditOpen, setEditOpen] = useState(false);
+  const [isDeleteOpen, setDeleteOpen] = useState(false);
+  const [isProfileOpen, setProfileOpen] = useState(false);
   const { register } = useAuth();
   const { toast } = useToast();
   const [isViewCropsOpen, setViewCropsOpen] = useState(false);
@@ -51,8 +54,8 @@ export default function FarmersPage() {
   const loadFarmers = () => {
     try {
       const storedFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
-      const formattedFarmers = storedFarmers.map((f: any, index: number) => ({
-        id: `FARM${String(index + 1).padStart(3, '0')}`,
+      const formattedFarmers = storedFarmers.map((f: any) => ({
+        id: f.email, // Using email as a unique ID
         name: f.name,
         email: f.email,
         location: f.location,
@@ -123,6 +126,63 @@ export default function FarmersPage() {
         });
     }
   };
+
+  const handleUpdateFarmer = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!selectedFarmer) return;
+
+    const formData = new FormData(e.currentTarget);
+    const updatedData = {
+        name: formData.get('name') as string,
+        location: formData.get('location') as string,
+    };
+
+    try {
+        let allFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
+        allFarmers = allFarmers.map((f: any) =>
+            f.email === selectedFarmer.email ? { ...f, ...updatedData } : f
+        );
+        localStorage.setItem('agri-farmers', JSON.stringify(allFarmers));
+        toast({ title: 'Farmer Updated', description: `${updatedData.name}'s profile has been updated.` });
+        loadFarmers();
+        setEditOpen(false);
+        setSelectedFarmer(null);
+    } catch (error) {
+        toast({ title: 'Update Failed', description: 'Could not update farmer details.', variant: 'destructive' });
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (!selectedFarmer) return;
+
+    try {
+        let allFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
+        allFarmers = allFarmers.filter((f: any) => f.email !== selectedFarmer.email);
+        localStorage.setItem('agri-farmers', JSON.stringify(allFarmers));
+
+        toast({ title: 'Farmer Deleted', description: `${selectedFarmer.name}'s account has been removed.`, variant: 'destructive' });
+        loadFarmers();
+        setDeleteOpen(false);
+        setSelectedFarmer(null);
+    } catch (error) {
+         toast({ title: 'Deletion Failed', description: 'Could not delete the farmer.', variant: 'destructive' });
+    }
+  };
+
+  const openDeleteDialog = (farmer: Farmer) => {
+    setSelectedFarmer(farmer);
+    setDeleteOpen(true);
+  };
+  
+  const openEditDialog = (farmer: Farmer) => {
+    setSelectedFarmer(farmer);
+    setEditOpen(true);
+  };
+
+  const openProfileDialog = (farmer: Farmer) => {
+    setSelectedFarmer(farmer);
+    setProfileOpen(true);
+  }
 
   const filteredFarmers = useMemo(() => {
     return farmers.filter(farmer => 
@@ -253,10 +313,18 @@ export default function FarmersPage() {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem>View Profile</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>View Crops</DropdownMenuItem>
-                                <DropdownMenuItem>Edit</DropdownMenuItem>
-                                <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openProfileDialog(farmer)}>
+                                    <UserIcon className="mr-2 h-4 w-4" /> View Profile
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>
+                                    <Eye className="mr-2 h-4 w-4" /> View Crops
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openEditDialog(farmer)}>
+                                    <Edit className="mr-2 h-4 w-4" /> Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openDeleteDialog(farmer)} className="text-destructive">
+                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -347,6 +415,82 @@ export default function FarmersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      {/* Edit Farmer Dialog */}
+        <Dialog open={isEditOpen} onOpenChange={setEditOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Edit Farmer: {selectedFarmer?.name}</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleUpdateFarmer}>
+                    <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="edit-name">Name</Label>
+                            <Input id="edit-name" name="name" defaultValue={selectedFarmer?.name} required />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="edit-email">Email</Label>
+                            <Input id="edit-email" name="email" type="email" defaultValue={selectedFarmer?.email} disabled />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="edit-location">Location</Label>
+                            <Input id="edit-location" name="location" defaultValue={selectedFarmer?.location} required />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild><Button type="button" variant="secondary">Cancel</Button></DialogClose>
+                        <Button type="submit">Save Changes</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog open={isDeleteOpen} onOpenChange={setDeleteOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Are you sure?</DialogTitle>
+                    <DialogDescription>
+                        This action cannot be undone. This will permanently delete the account for {selectedFarmer?.name} and all associated data.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                    <Button variant="destructive" onClick={handleConfirmDelete}>Delete Farmer</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        {/* View Profile Dialog */}
+        <Dialog open={isProfileOpen} onOpenChange={setProfileOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <div className="flex items-center gap-4">
+                        <Avatar className="h-16 w-16">
+                            <AvatarImage src={`https://picsum.photos/seed/${selectedFarmer?.name}/100/100`} />
+                            <AvatarFallback>{selectedFarmer?.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <DialogTitle className="text-2xl">{selectedFarmer?.name}</DialogTitle>
+                            <DialogDescription>{selectedFarmer?.email}</DialogDescription>
+                        </div>
+                    </div>
+                </DialogHeader>
+                <div className="py-4 space-y-2">
+                    <div>
+                        <Label>Location</Label>
+                        <p className="text-sm">{selectedFarmer?.location}</p>
+                    </div>
+                    <div>
+                        <Label>Total Crops Managed</Label>
+                        <p className="text-sm">{selectedFarmerCrops.length}</p>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild><Button>Close</Button></DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </div>
   );
 }
