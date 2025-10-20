@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { DashboardLayout, type NavItem } from '@/components/layout/DashboardLayout';
-import { Home, ShoppingCart, ShoppingBag, BarChart3, Lightbulb, User, Camera, Bot } from 'lucide-react';
+import { Home, ShoppingCart, ShoppingBag, BarChart3, Lightbulb, User, Camera, Bot, CloudSun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Chatbot } from '@/components/common/Chatbot';
@@ -13,6 +13,7 @@ const navItems: NavItem[] = [
   { href: '/farmer/dashboard/selling', label: 'Selling', icon: ShoppingCart },
   { href: '/farmer/dashboard/buying', label: 'Buying', icon: ShoppingBag },
   { href: '/farmer/dashboard/crop-data', label: 'Crop Data', icon: BarChart3 },
+  { href: '/farmer/dashboard/weather', label: 'Weather', icon: CloudSun },
   { href: '/farmer/dashboard/ai-tools', label: 'AI Tools', icon: Lightbulb },
   { href: '/farmer/dashboard/detect-disease', label: 'Detect Disease', icon: Camera },
   { href: '/farmer/dashboard/profile', label: 'Profile', icon: User },
