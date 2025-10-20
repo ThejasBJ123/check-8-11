@@ -33,7 +33,7 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
       if (!sessionId) {
         setSessionId(`CHAT_${Date.now()}`);
       }
-    } else if (sessionId && user) { // Save on close
+    } else if (sessionId && user && messages.length > 1) { // Save on close if conversation started
       try {
         const allChats = JSON.parse(localStorage.getItem('agri-chat-history') || '[]');
         const newChat = {

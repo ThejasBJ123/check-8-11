@@ -1,7 +1,7 @@
 'use client';
 
 import { DashboardLayout, type NavItem } from '@/components/layout/DashboardLayout';
-import { Home, Users, UserCog, CreditCard, ShoppingCart, Settings, MessageSquare } from 'lucide-react';
+import { Home, Users, UserCog, MessageSquare, CreditCard, ShoppingCart, Settings } from 'lucide-react';
 
 const navItems: NavItem[] = [
   { href: '/admin/dashboard', label: 'Home', icon: Home },
