@@ -38,8 +38,13 @@ export default function AgentProfilePage() {
 
   const toggleTheme = (checked: boolean) => {
     setIsDarkTheme(checked);
-    document.documentElement.classList.toggle('dark', checked);
-    localStorage.setItem('theme', checked ? 'dark' : 'light');
+    if (checked) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
   };
 
   return (

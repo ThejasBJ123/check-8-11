@@ -9,6 +9,30 @@ export const metadata: Metadata = {
   description: 'Empowering Farmers with Artificial Intelligence.',
 };
 
+const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
+  const script = `
+    (function() {
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else if (theme === 'light') {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {
+        console.error('Failed to apply theme from localStorage', e);
+      }
+    })();
+  `;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: script }} />
+      {children}
+    </>
+  );
+};
+
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -22,12 +46,14 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <AuthProvider>
-          <FirebaseClientProvider>
-            {children}
-            <Toaster />
-          </FirebaseClientProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <FirebaseClientProvider>
+              {children}
+              <Toaster />
+            </FirebaseClientProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
