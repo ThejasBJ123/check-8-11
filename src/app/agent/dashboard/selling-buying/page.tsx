@@ -70,10 +70,27 @@ export default function SellingBuyingPage() {
   
   const handleConfirmPurchase = () => {
     if (selectedProduct) {
-        toast({
-            title: 'Purchase Action',
-            description: `This action would typically initiate a purchase for ${selectedProduct.name}.`,
-        });
+        try {
+            const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+            const updatedSales = allSales.map((sale: any) => 
+                sale.id === selectedProduct.id ? { ...sale, status: 'Sold' } : sale
+            );
+            localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
+
+            // Remove the product from the current view
+            setProducts(products.filter(p => p.id !== selectedProduct.id));
+
+            toast({
+                title: 'Purchase Confirmed',
+                description: `${selectedProduct.name} has been marked as sold.`,
+            });
+        } catch (error) {
+             toast({
+                title: 'Update Failed',
+                description: 'Could not update the product status.',
+                variant: 'destructive'
+            });
+        }
     }
     setConfirmOpen(false);
     setSelectedProduct(null);
