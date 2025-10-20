@@ -3,24 +3,27 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, Search, MoreHorizontal, UserPlus, ArrowUpDown } from 'lucide-react';
+import { Download, Search, MoreHorizontal, UserPlus, Eye, EyeOff } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+
 
 type Farmer = {
   id: string;
-  name: string;
+  name:string;
   email: string;
   location: string;
+  password?: string;
+  usageData: { name: string; 'Login Frequency': number; 'Usage Time (hrs)': number }[];
 };
 
 type Crop = {
@@ -33,22 +36,17 @@ type Crop = {
   imageUrl: string;
 };
 
-type SortConfig = {
-  key: keyof Farmer;
-  direction: 'ascending' | 'descending';
-} | null;
-
 export default function FarmersPage() {
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddOpen, setAddOpen] = useState(false);
-  const [sortConfig, setSortConfig] = useState<SortConfig>(null);
   const { register } = useAuth();
   const { toast } = useToast();
   const [isViewCropsOpen, setViewCropsOpen] = useState(false);
   const [selectedFarmerCrops, setSelectedFarmerCrops] = useState<Crop[]>([]);
   const [selectedFarmer, setSelectedFarmer] = useState<Farmer | null>(null);
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
 
   const loadFarmers = () => {
     try {
@@ -58,6 +56,13 @@ export default function FarmersPage() {
         name: f.name,
         email: f.email,
         location: f.location,
+        password: f.password, // Assuming password is saved
+        usageData: [ // Mock usage data for chart
+          { name: 'Week 1', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
+          { name: 'Week 2', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
+          { name: 'Week 3', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
+          { name: 'Week 4', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
+        ]
       }));
       setFarmers(formattedFarmers);
     } catch (error) {
@@ -119,34 +124,12 @@ export default function FarmersPage() {
     }
   };
 
-  const requestSort = (key: keyof Farmer) => {
-    let direction: 'ascending' | 'descending' = 'ascending';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
-      direction = 'descending';
-    }
-    setSortConfig({ key, direction });
-  };
-
-  const sortedAndFilteredFarmers = useMemo(() => {
-    let sortableFarmers = [...farmers];
-
-    if (sortConfig !== null) {
-      sortableFarmers.sort((a, b) => {
-        if (a[sortConfig.key] < b[sortConfig.key]) {
-          return sortConfig.direction === 'ascending' ? -1 : 1;
-        }
-        if (a[sortConfig.key] > b[sortConfig.key]) {
-          return sortConfig.direction === 'ascending' ? 1 : -1;
-        }
-        return 0;
-      });
-    }
-
-    return sortableFarmers.filter(farmer => 
+  const filteredFarmers = useMemo(() => {
+    return farmers.filter(farmer => 
         farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
         farmer.id.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [farmers, searchTerm, sortConfig]);
+  }, [farmers, searchTerm]);
 
   const convertToCSV = (data: Farmer[]) => {
     const headers = ['Farmer ID', 'Name', 'Email', 'Location'];
@@ -157,7 +140,7 @@ export default function FarmersPage() {
   };
 
   const handleDownload = () => {
-    const csvContent = convertToCSV(sortedAndFilteredFarmers);
+    const csvContent = convertToCSV(filteredFarmers);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     if (link.download !== undefined) {
@@ -173,12 +156,9 @@ export default function FarmersPage() {
        toast({ title: 'Download Failed', description: 'Your browser does not support this feature.', variant: 'destructive' });
     }
   };
-
-  const getSortIcon = (key: keyof Farmer) => {
-    if (!sortConfig || sortConfig.key !== key) {
-      return <ArrowUpDown className="ml-2 h-4 w-4" />;
-    }
-    return sortConfig.direction === 'ascending' ? '▲' : '▼';
+  
+  const togglePasswordVisibility = (farmerId: string) => {
+    setVisiblePasswords(prev => ({ ...prev, [farmerId]: !prev[farmerId] }));
   };
 
   return (
@@ -246,74 +226,82 @@ export default function FarmersPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                 <Button variant="ghost" onClick={() => requestSort('id')} className="px-0">
-                    Farmer ID
-                    <span className="ml-2">{getSortIcon('id')}</span>
-                </Button>
-              </TableHead>
-              <TableHead>
-                <Button variant="ghost" onClick={() => requestSort('name')} className="px-0">
-                    Name
-                    <span className="ml-2">{getSortIcon('name')}</span>
-                </Button>
-              </TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>
-                <Button variant="ghost" onClick={() => requestSort('location')} className="px-0">
-                    Location
-                    <span className="ml-2">{getSortIcon('location')}</span>
-                </Button>
-              </TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-32" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-40" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                  <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
-                </TableRow>
-              ))
-            ) : sortedAndFilteredFarmers.length > 0 ? (
-              sortedAndFilteredFarmers.map((farmer) => (
-                <TableRow key={farmer.id}>
-                  <TableCell>{farmer.id}</TableCell>
-                  <TableCell>{farmer.name}</TableCell>
-                  <TableCell>{farmer.email}</TableCell>
-                  <TableCell>{farmer.location}</TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View Profile</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>View Crops</DropdownMenuItem>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-               <TableRow>
-                <TableCell colSpan={5} className="text-center h-24">No farmers found.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {loading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+                <Card key={i}><CardContent className="p-6"><Skeleton className="h-80 w-full" /></CardContent></Card>
+            ))
+        ) : filteredFarmers.length > 0 ? (
+          filteredFarmers.map((farmer) => (
+             <Card key={farmer.id} className="flex flex-col">
+                <CardHeader>
+                    <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-4">
+                             <Avatar className="h-12 w-12">
+                                <AvatarImage src={`https://picsum.photos/seed/${farmer.name}/100/100`} />
+                                <AvatarFallback>{farmer.name.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div>
+                                <CardTitle>{farmer.name}</CardTitle>
+                                <CardDescription>{farmer.email}</CardDescription>
+                            </div>
+                        </div>
+                         <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem>View Profile</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>View Crops</DropdownMenuItem>
+                                <DropdownMenuItem>Edit</DropdownMenuItem>
+                                <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                </CardHeader>
+                <CardContent className="flex-grow space-y-4">
+                    <div>
+                        <Label>Location</Label>
+                        <p className="text-sm">{farmer.location}</p>
+                    </div>
+                    <div>
+                        <Label>Password</Label>
+                         <div className="flex items-center gap-2">
+                           <Input
+                                type={visiblePasswords[farmer.id] ? 'text' : 'password'}
+                                value={farmer.password}
+                                readOnly
+                                className="border-none p-0 h-auto bg-transparent"
+                            />
+                            <Button variant="ghost" size="icon" onClick={() => togglePasswordVisibility(farmer.id)}>
+                                {visiblePasswords[farmer.id] ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
+                            </Button>
+                        </div>
+                    </div>
+                     <div>
+                        <Label>Activity (Last 4 Weeks)</Label>
+                        <div className="h-40 w-full mt-2">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={farmer.usageData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false}/>
+                                    <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+                                    <YAxis fontSize={12} tickLine={false} axisLine={false}/>
+                                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
+                                    <Legend wrapperStyle={{fontSize: "12px"}}/>
+                                    <Bar dataKey="Login Frequency" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                                    <Bar dataKey="Usage Time (hrs)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                </CardContent>
+             </Card>
+          ))
+        ) : (
+            <div className="col-span-full text-center h-24 py-10">No farmers found.</div>
+        )}
       </div>
 
        <Dialog open={isViewCropsOpen} onOpenChange={setViewCropsOpen}>
@@ -359,9 +347,6 @@ export default function FarmersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }
-
-    
