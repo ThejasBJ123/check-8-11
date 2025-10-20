@@ -26,6 +26,7 @@ import {
 import { weatherForecast } from "@/ai/flows/weather-forecast-flow";
 import type { WeatherForecastOutput, WeatherCondition } from "@/ai/schemas";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLanguage } from "@/hooks/useLanguage";
 
 
 type Sale = {
@@ -57,13 +58,6 @@ type Crop = {
   diseaseHistory: string;
   imageUrl: string;
 };
-
-
-const overviewCards = [
-  { title: "Market Prices", description: "Check live crop prices", icon: TrendingUp, href: "/farmer/dashboard/buying" },
-  { title: "Soil Test Results", description: "View your latest soil analysis", icon: TestTube2, href: "/farmer/dashboard/crop-data" },
-  { title: "AI Suggestions", description: "Get smart farming advice", icon: Lightbulb, href: "/farmer/dashboard/ai-tools" },
-];
 
 const marketData = {
     trending: [
@@ -99,6 +93,7 @@ const weatherIconMap: Record<WeatherCondition, React.ElementType> = {
 };
 
 export default function FarmerDashboardPage() {
+  const { t } = useLanguage();
   const { toast } = useToast();
   const { user } = useAuth();
   const [crops, setCrops] = useState<Crop[]>([]);
@@ -108,24 +103,30 @@ export default function FarmerDashboardPage() {
   const [weatherLoading, setWeatherLoading] = useState(true);
   const [locationUsed, setLocationUsed] = useState<string | null>(null);
 
+  const overviewCards = [
+    { title: t('dashboard.marketPrices.title'), description: t('dashboard.marketPrices.description'), icon: TrendingUp, href: "/farmer/dashboard/buying" },
+    { title: t('dashboard.soilTest.title'), description: t('dashboard.soilTest.description'), icon: TestTube2, href: "/farmer/dashboard/crop-data" },
+    { title: t('dashboard.aiSuggestions.title'), description: t('dashboard.aiSuggestions.description'), icon: Lightbulb, href: "/farmer/dashboard/ai-tools" },
+  ];
+
   const fetchWeather = useCallback(async (location: string, type: 'precise' | 'profile') => {
     setWeatherLoading(true);
     setWeatherData(null);
     try {
       const data = await weatherForecast({ location });
       setWeatherData(data);
-      setLocationUsed(type === 'precise' ? "your precise location" : location);
+      setLocationUsed(type === 'precise' ? t('dashboard.weather.yourPreciseLocation') : location);
     } catch (error) {
       console.error("Failed to fetch weather data", error);
-      toast({ title: "Weather Error", description: "Could not fetch weather data.", variant: "destructive" });
+      toast({ title: t('dashboard.weather.errorTitle'), description: t('dashboard.weather.errorDescription'), variant: "destructive" });
     } finally {
       setWeatherLoading(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
   const getPreciseLocation = useCallback(() => {
     if (!navigator.geolocation) {
-      toast({ title: "Location Error", description: "Geolocation is not supported by your browser."});
+      toast({ title: t('dashboard.weather.locationErrorTitle'), description: t('dashboard.weather.geolocationNotSupported')});
       if (user?.location) {
         fetchWeather(user.location, 'profile');
       }
@@ -139,8 +140,7 @@ export default function FarmerDashboardPage() {
       },
       (error) => {
         console.error("Geolocation error:", error);
-        toast({ title: "Location Error", description: "Could not get your precise location. Falling back to profile location.", variant: "destructive"});
-        // Fallback to user's profile location if it exists
+        toast({ title: t('dashboard.weather.locationErrorTitle'), description: t('dashboard.weather.preciseLocationError'), variant: "destructive"});
         if (user?.location) {
           fetchWeather(user.location, 'profile');
         } else {
@@ -148,7 +148,7 @@ export default function FarmerDashboardPage() {
         }
       }
     );
-  }, [fetchWeather, user?.location, toast]);
+  }, [fetchWeather, user?.location, toast, t]);
 
   useEffect(() => {
     if (!user) return;
@@ -169,7 +169,6 @@ export default function FarmerDashboardPage() {
       console.error("Failed to load dashboard data from localStorage", error);
     }
     
-    // Initial weather fetch logic
     getPreciseLocation();
 
   }, [user, getPreciseLocation]);
@@ -180,33 +179,34 @@ export default function FarmerDashboardPage() {
       return acc;
     }, {} as Record<string, number>);
 
-    return Object.entries(stageCounts).map(([name, count]) => ({ name, count }));
-  }, [crops]);
+    return Object.entries(stageCounts).map(([name, count]) => ({ name: t(`dashboard.growthStages.${name.toLowerCase()}`, name), count }));
+  }, [crops, t]);
 
   const latestSoilTestData = useMemo(() => {
     if (soilTests.length === 0) return [];
     const latestTest = soilTests.reduce((latest, current) => new Date(current.date) > new Date(latest.date) ? current : latest);
     
     return [
-      { name: 'pH', value: latestTest.ph, fill: 'hsl(var(--chart-1))' },
-      { name: 'Nitrogen', value: latestTest.nitrogen, fill: 'hsl(var(--chart-2))' },
-      { name: 'Phosphorus', value: latestTest.phosphorus, fill: 'hsl(var(--chart-3))' },
-      { name: 'Potassium', value: latestTest.potassium, fill: 'hsl(var(--chart-4))' },
+      { name: t('dashboard.soilNutrients.ph'), value: latestTest.ph, fill: 'hsl(var(--chart-1))' },
+      { name: t('dashboard.soilNutrients.nitrogen'), value: latestTest.nitrogen, fill: 'hsl(var(--chart-2))' },
+      { name: t('dashboard.soilNutrients.phosphorus'), value: latestTest.phosphorus, fill: 'hsl(var(--chart-3))' },
+      { name: t('dashboard.soilNutrients.potassium'), value: latestTest.potassium, fill: 'hsl(var(--chart-4))' },
     ];
-  }, [soilTests]);
+  }, [soilTests, t]);
   
   const CurrentWeatherIcon = weatherData ? weatherIconMap[weatherData.current.condition] : Cloudy;
   const weeklyForecast = weatherData?.weekly.map(day => ({
       ...day,
+      day: t(`dashboard.weather.days.${day.day.toLowerCase()}`, day.day),
       icon: weatherIconMap[day.condition],
   })) || [];
 
   return (
     <div className="relative">
       <h1 className="font-headline text-3xl font-bold tracking-tight">
-        Farmer Dashboard
+        {t('dashboard.title')}
       </h1>
-      <p className="text-muted-foreground">Your farm's overview and quick actions.</p>
+      <p className="text-muted-foreground">{t('dashboard.description')}</p>
 
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {overviewCards.map((card) => (
@@ -229,12 +229,12 @@ export default function FarmerDashboardPage() {
            <CardHeader>
              <div className="flex justify-between items-start">
                 <div>
-                    <CardTitle>Weather Forecast</CardTitle>
-                    <CardDescription>Results for {locationUsed || (user?.location || "your location")}</CardDescription>
+                    <CardTitle>{t('dashboard.weather.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.weather.resultsFor', { location: locationUsed || (user?.location || t('dashboard.weather.yourLocation')) })}</CardDescription>
                 </div>
                 <Button variant="outline" size="sm" onClick={getPreciseLocation}>
                     <LocateFixed className="mr-2 h-4 w-4"/>
-                    Use precise location
+                    {t('dashboard.weather.usePreciseLocation')}
                 </Button>
             </div>
           </CardHeader>
@@ -260,13 +260,13 @@ export default function FarmerDashboardPage() {
                             <CurrentWeatherIcon className="h-16 w-16 text-muted-foreground" />
                             <div>
                             <p className="text-6xl font-bold">{weatherData.current.temperature}°C</p>
-                            <p className="text-muted-foreground">{weatherData.current.condition}</p>
+                            <p className="text-muted-foreground">{t(`dashboard.weather.conditions.${weatherData.current.condition}`, weatherData.current.condition)}</p>
                             </div>
                         </div>
                         <div className="text-sm space-y-1 text-muted-foreground">
-                            <p>Precipitation: {weatherData.current.precipitation}%</p>
-                            <p>Humidity: {weatherData.current.humidity}%</p>
-                            <p>Wind: {weatherData.current.windSpeed} km/h</p>
+                            <p>{t('dashboard.weather.precipitation')}: {weatherData.current.precipitation}%</p>
+                            <p>{t('dashboard.weather.humidity')}: {weatherData.current.humidity}%</p>
+                            <p>{t('dashboard.weather.wind')}: {weatherData.current.windSpeed} km/h</p>
                         </div>
                     </div>
 
@@ -294,7 +294,7 @@ export default function FarmerDashboardPage() {
                  </>
             ) : (
                 <div className="h-full flex items-center justify-center text-muted-foreground">
-                    Could not load weather data. Please ensure your location is set in your profile or allow location access.
+                    {t('dashboard.weather.loadError')}
                 </div>
             )}
           </CardContent>
@@ -302,8 +302,8 @@ export default function FarmerDashboardPage() {
         <div className="lg:col-span-2 space-y-8">
             <Card>
                 <CardHeader>
-                    <CardTitle>Growth Stage Distribution</CardTitle>
-                    <CardDescription>A quick look at your farm's current state.</CardDescription>
+                    <CardTitle>{t('dashboard.growthDistribution.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.growthDistribution.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="h-[250px]">
@@ -314,12 +314,12 @@ export default function FarmerDashboardPage() {
                                 <XAxis type="number" allowDecimals={false} />
                                 <YAxis type="category" dataKey="name" width={80} />
                                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} cursor={{fill: 'hsl(var(--muted))'}} />
-                                <Bar dataKey="count" fill="hsl(var(--primary))" name="Number of Crops" barSize={20} />
+                                <Bar dataKey="count" fill="hsl(var(--primary))" name={t('dashboard.growthDistribution.numberOfCrops')} barSize={20} />
                             </BarChart>
                         </ResponsiveContainer>
                     ) : (
                         <div className="h-full flex items-center justify-center text-muted-foreground">
-                            No crop data available.
+                            {t('dashboard.growthDistribution.noData')}
                         </div>
                     )}
                     </div>
@@ -327,8 +327,8 @@ export default function FarmerDashboardPage() {
             </Card>
              <Card>
                 <CardHeader>
-                    <CardTitle>Latest Soil Nutrient Analysis</CardTitle>
-                    <CardDescription>From your most recent soil test.</CardDescription>
+                    <CardTitle>{t('dashboard.soilAnalysis.title')}</CardTitle>
+                    <CardDescription>{t('dashboard.soilAnalysis.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="h-[250px]">
@@ -344,7 +344,7 @@ export default function FarmerDashboardPage() {
                         </ResponsiveContainer>
                     ) : (
                         <div className="h-full flex items-center justify-center text-muted-foreground">
-                            No soil test data available.
+                            {t('dashboard.soilAnalysis.noData')}
                         </div>
                     )}
                     </div>
@@ -356,25 +356,25 @@ export default function FarmerDashboardPage() {
       <div className="mt-8 grid gap-8 md:grid-cols-3">
         <Card className="md:col-span-2">
           <CardHeader>
-            <CardTitle>Crops Market Price</CardTitle>
-            <CardDescription>Live prices from your local market.</CardDescription>
+            <CardTitle>{t('dashboard.marketPrice.title')}</CardTitle>
+            <CardDescription>{t('dashboard.marketPrice.description')}</CardDescription>
           </CardHeader>
           <CardContent>
              <Tabs defaultValue="trending">
                 <TabsList className="grid w-full grid-cols-4">
-                    <TabsTrigger value="trending">Trending</TabsTrigger>
-                    <TabsTrigger value="vegetables">Vegetables</TabsTrigger>
-                    <TabsTrigger value="fruits">Fruits</TabsTrigger>
-                    <TabsTrigger value="grains">Grains</TabsTrigger>
+                    <TabsTrigger value="trending">{t('dashboard.marketPrice.tabs.trending')}</TabsTrigger>
+                    <TabsTrigger value="vegetables">{t('dashboard.marketPrice.tabs.vegetables')}</TabsTrigger>
+                    <TabsTrigger value="fruits">{t('dashboard.marketPrice.tabs.fruits')}</TabsTrigger>
+                    <TabsTrigger value="grains">{t('dashboard.marketPrice.tabs.grains')}</TabsTrigger>
                 </TabsList>
                 {(Object.keys(marketData) as (keyof typeof marketData)[]).map((category) => (
                     <TabsContent key={category} value={category}>
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Crop</TableHead>
-                                    <TableHead>Price</TableHead>
-                                    <TableHead className="text-right">Change</TableHead>
+                                    <TableHead>{t('dashboard.marketPrice.table.crop')}</TableHead>
+                                    <TableHead>{t('dashboard.marketPrice.table.price')}</TableHead>
+                                    <TableHead className="text-right">{t('dashboard.marketPrice.table.change')}</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -400,8 +400,8 @@ export default function FarmerDashboardPage() {
         
         <Card>
           <CardHeader>
-            <CardTitle>Recent Sale Listings</CardTitle>
-            <CardDescription>Your latest crops for sale.</CardDescription>
+            <CardTitle>{t('dashboard.recentSales.title')}</CardTitle>
+            <CardDescription>{t('dashboard.recentSales.description')}</CardDescription>
           </CardHeader>
           <CardContent>
             {recentSales.length > 0 ? (
@@ -421,7 +421,7 @@ export default function FarmerDashboardPage() {
                         <p className="text-sm text-muted-foreground">{sale.price}</p>
                       </div>
                       <Badge className="ml-auto" variant={sale.status === 'Sold' ? 'secondary' : 'default'}>
-                        {sale.status}
+                        {t(`dashboard.recentSales.status.${sale.status.toLowerCase()}`, sale.status)}
                       </Badge>
                    </div>
                 ))}
@@ -429,13 +429,13 @@ export default function FarmerDashboardPage() {
             ) : (
                 <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
                   <Coins className="h-10 w-10 mb-2" />
-                  <p>You have no active sale listings.</p>
+                  <p>{t('dashboard.recentSales.noData')}</p>
                 </div>
             )}
           </CardContent>
           <CardFooter>
             <Button variant="outline" asChild className="w-full">
-              <Link href="/farmer/dashboard/selling">Manage All Listings</Link>
+              <Link href="/farmer/dashboard/selling">{t('dashboard.recentSales.manageButton')}</Link>
             </Button>
           </CardFooter>
         </Card>

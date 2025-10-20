@@ -1,0 +1,130 @@
+{
+  "nav": {
+    "home": "होम",
+    "selling": "बेचना",
+    "buying": "खरीदना",
+    "cropData": "फसल डेटा",
+    "weather": "मौसम",
+    "aiTools": "एआई उपकरण",
+    "detectDisease": "रोग पहचानें",
+    "profile": "प्रोफ़ाइल",
+    "aiChatSupport": "एआई चैट सहायता"
+  },
+  "dashboard": {
+    "title": "किसान डैशबोर्ड",
+    "description": "आपके खेत का अवलोकन और त्वरित कार्रवाइयां।",
+    "marketPrices": {
+      "title": "बाजार मूल्य",
+      "description": "फसलों के लाइव मूल्य देखें"
+    },
+    "soilTest": {
+      "title": "मिट्टी परीक्षण परिणाम",
+      "description": "अपना नवीनतम मिट्टी विश्लेषण देखें"
+    },
+    "aiSuggestions": {
+      "title": "एआई सुझाव",
+      "description": "स्मार्ट खेती की सलाह प्राप्त करें"
+    },
+    "weather": {
+      "title": "मौसम पूर्वानुमान",
+      "resultsFor": "{{location}} के लिए परिणाम",
+      "yourLocation": "आपका स्थान",
+      "yourPreciseLocation": "आपका सटीक स्थान",
+      "usePreciseLocation": "सटीक स्थान का उपयोग करें",
+      "precipitation": "वर्षा",
+      "humidity": "नमी",
+      "wind": "हवा",
+      "errorTitle": "मौसम त्रुटि",
+      "errorDescription": "मौसम डेटा प्राप्त नहीं किया जा सका।",
+      "locationErrorTitle": "स्थान त्रुटि",
+      "geolocationNotSupported": "आपका ब्राउज़र जियोलोकेशन का समर्थन नहीं करता है।",
+      "preciseLocationError": "आपका सटीक स्थान प्राप्त नहीं किया जा सका। प्रोफ़ाइल स्थान पर वापस जा रहे हैं।",
+      "loadError": "मौसम डेटा लोड नहीं किया जा सका। कृपया सुनिश्चित करें कि आपका स्थान आपकी प्रोफ़ाइल में सेट है या स्थान पहुंच की अनुमति दें।",
+      "conditions": {
+        "Sunny": "धूप",
+        "Cloudy": "बादल",
+        "PartlyCloudy": "आंशिक रूप से बादल",
+        "Rainy": "बरसात",
+        "Stormy": "तूफानी",
+        "Windy": "हवादार",
+        "Snowy": "बर्फबारी"
+      },
+      "days": {
+        "mon": "सोम",
+        "tue": "मंगल",
+        "wed": "बुध",
+        "thu": "गुरु",
+        "fri": "शुक्र",
+        "sat": "शनि",
+        "sun": "रवि"
+      }
+    },
+    "growthDistribution": {
+      "title": "विकास चरण वितरण",
+      "description": "आपके खेत की वर्तमान स्थिति पर एक त्वरित नज़र।",
+      "numberOfCrops": "फसलों की संख्या",
+      "noData": "कोई फसल डेटा उपलब्ध नहीं है।"
+    },
+     "growthStages": {
+      "seedling": "अंकुर",
+      "vegetative": "वनस्पति",
+      "flowering": "फूल",
+      "harvest": "कटाई",
+      "start": "शुरू"
+    },
+    "soilAnalysis": {
+      "title": "नवीनतम मिट्टी पोषक तत्व विश्लेषण",
+      "description": "आपके सबसे हालिया मिट्टी परीक्षण से।",
+      "noData": "कोई मिट्टी परीक्षण डेटा उपलब्ध नहीं है।"
+    },
+    "soilNutrients": {
+      "ph": "पीएच",
+      "nitrogen": "नाइट्रोजन",
+      "phosphorus": "फास्फोरस",
+      "potassium": "पोटेशियम"
+    },
+    "marketPrice": {
+      "title": "फसल बाजार मूल्य",
+      "description": "आपके स्थानीय बाजार से लाइव मूल्य।",
+      "tabs": {
+        "trending": "ट्रेंडिंग",
+        "vegetables": "सब्जियां",
+        "fruits": "फल",
+        "grains": "अनाज"
+      },
+      "table": {
+        "crop": "फसल",
+        "price": "कीमत",
+        "change": "बदलाव"
+      }
+    },
+    "recentSales": {
+      "title": "हाल की बिक्री लिस्टिंग",
+      "description": "आपकी नवीनतम बिक्री के लिए फसलें।",
+      "status": {
+        "available": "उपलब्ध",
+        "sold": "बिक गया"
+      },
+      "noData": "आपके पास कोई सक्रिय बिक्री लिस्टिंग नहीं है।",
+      "manageButton": "सभी लिस्टिंग प्रबंधित करें"
+    }
+  },
+  "language": {
+    "select": "भाषा चुनें"
+  },
+  "notifications": {
+    "title": "सूचनाएं",
+    "item1": {
+      "title": "नई फसल जोड़ी गई",
+      "description": "आपकी टमाटर की फसल आपके रिकॉर्ड में सफलतापूर्वक जोड़ दी गई है।"
+    },
+    "item2": {
+      "title": "एआई सुझाव तैयार",
+      "description": "हमारे पास आपके खेत के لیے نئی کھاد کی سفارشات ہیں۔"
+    }
+  },
+  "profile": {
+    "title": "प्रोफ़ाइल",
+    "logout": "लॉग आउट"
+  }
+}

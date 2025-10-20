@@ -1,0 +1,130 @@
+{
+  "nav": {
+    "home": "Home",
+    "selling": "Selling",
+    "buying": "Buying",
+    "cropData": "Crop Data",
+    "weather": "Weather",
+    "aiTools": "AI Tools",
+    "detectDisease": "Detect Disease",
+    "profile": "Profile",
+    "aiChatSupport": "AI Chat Support"
+  },
+  "dashboard": {
+    "title": "Farmer Dashboard",
+    "description": "Your farm's overview and quick actions.",
+    "marketPrices": {
+      "title": "Market Prices",
+      "description": "Check live crop prices"
+    },
+    "soilTest": {
+      "title": "Soil Test Results",
+      "description": "View your latest soil analysis"
+    },
+    "aiSuggestions": {
+      "title": "AI Suggestions",
+      "description": "Get smart farming advice"
+    },
+    "weather": {
+      "title": "Weather Forecast",
+      "resultsFor": "Results for {{location}}",
+      "yourLocation": "your location",
+      "yourPreciseLocation": "your precise location",
+      "usePreciseLocation": "Use precise location",
+      "precipitation": "Precipitation",
+      "humidity": "Humidity",
+      "wind": "Wind",
+      "errorTitle": "Weather Error",
+      "errorDescription": "Could not fetch weather data.",
+      "locationErrorTitle": "Location Error",
+      "geolocationNotSupported": "Geolocation is not supported by your browser.",
+      "preciseLocationError": "Could not get your precise location. Falling back to profile location.",
+      "loadError": "Could not load weather data. Please ensure your location is set in your profile or allow location access.",
+      "conditions": {
+        "Sunny": "Sunny",
+        "Cloudy": "Cloudy",
+        "PartlyCloudy": "Partly Cloudy",
+        "Rainy": "Rainy",
+        "Stormy": "Stormy",
+        "Windy": "Windy",
+        "Snowy": "Snowy"
+      },
+      "days": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      }
+    },
+    "growthDistribution": {
+      "title": "Growth Stage Distribution",
+      "description": "A quick look at your farm's current state.",
+      "numberOfCrops": "Number of Crops",
+      "noData": "No crop data available."
+    },
+    "growthStages": {
+      "seedling": "Seedling",
+      "vegetative": "Vegetative",
+      "flowering": "Flowering",
+      "harvest": "Harvest",
+      "start": "Start"
+    },
+    "soilAnalysis": {
+      "title": "Latest Soil Nutrient Analysis",
+      "description": "From your most recent soil test.",
+      "noData": "No soil test data available."
+    },
+    "soilNutrients": {
+      "ph": "pH",
+      "nitrogen": "Nitrogen",
+      "phosphorus": "Phosphorus",
+      "potassium": "Potassium"
+    },
+    "marketPrice": {
+      "title": "Crops Market Price",
+      "description": "Live prices from your local market.",
+      "tabs": {
+        "trending": "Trending",
+        "vegetables": "Vegetables",
+        "fruits": "Fruits",
+        "grains": "Grains"
+      },
+      "table": {
+        "crop": "Crop",
+        "price": "Price",
+        "change": "Change"
+      }
+    },
+    "recentSales": {
+      "title": "Recent Sale Listings",
+      "description": "Your latest crops for sale.",
+      "status": {
+        "available": "Available",
+        "sold": "Sold"
+      },
+      "noData": "You have no active sale listings.",
+      "manageButton": "Manage All Listings"
+    }
+  },
+  "language": {
+    "select": "Select Language"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "item1": {
+      "title": "New crop added",
+      "description": "Your Tomato crop has been successfully added to your records."
+    },
+    "item2": {
+      "title": "AI Suggestion Ready",
+      "description": "We have new fertilizer recommendations for your farm."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "logout": "Log out"
+  }
+}

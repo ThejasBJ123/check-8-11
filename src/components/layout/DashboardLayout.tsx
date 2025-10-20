@@ -2,7 +2,7 @@
 import type { User } from '@/contexts/AuthContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 
 import {
@@ -13,9 +13,6 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarFooter,
-  SidebarInset,
-  SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -23,6 +20,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Skeleton } from '@/components/ui/skeleton';
 import { Logo } from '../common/Logo';
 import { Bell, LogOut, User as UserIcon, CheckCircle, Globe } from 'lucide-react';
+import { useLanguage } from '@/hooks/useLanguage';
 
 export type NavItem = {
   href: string;
@@ -40,6 +38,7 @@ type DashboardLayoutProps = {
 export function DashboardLayout({ children, navItems, userRole }: DashboardLayoutProps) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
+  const { language, setLanguage, t } = useLanguage();
 
   useEffect(() => {
     if (!loading && (!user || user.role !== userRole)) {
@@ -83,44 +82,43 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
           </SidebarContent>
         </Sidebar>
 
-        <SidebarInset>
+        <main className="flex-1">
           <header className="sticky top-0 z-40 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6 sm:py-4">
-            <SidebarTrigger className="md:hidden" />
             <div className="flex-1" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
                   <Globe className="h-5 w-5" />
-                  <span className="sr-only">Change language</span>
+                  <span className="sr-only">{t('language.select')}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Select Language</DropdownMenuLabel>
+                <DropdownMenuLabel>{t('language.select')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>English</DropdownMenuItem>
-                <DropdownMenuItem>हिन्दी (Hindi)</DropdownMenuItem>
-                <DropdownMenuItem>ಕನ್ನಡ (Kannada)</DropdownMenuItem>
-                <DropdownMenuItem>தமிழ் (Tamil)</DropdownMenuItem>
-                <DropdownMenuItem>తెలుగు (Telugu)</DropdownMenuItem>
-                <DropdownMenuItem>मराठी (Marathi)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setLanguage('en')}>English</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setLanguage('hi')}>हिन्दी (Hindi)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setLanguage('kn')}>ಕನ್ನಡ (Kannada)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setLanguage('ta')}>தமிழ் (Tamil)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setLanguage('te')}>తెలుగు (Telugu)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setLanguage('mr')}>मराठी (Marathi)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
                   <Bell className="h-5 w-5" />
-                  <span className="sr-only">Notifications</span>
+                  <span className="sr-only">{t('notifications.title')}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80">
-                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+                <DropdownMenuLabel>{t('notifications.title')}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem>
                   <div className="flex items-start gap-3">
                     <CheckCircle className="h-5 w-5 text-green-500 mt-1" />
                     <div>
-                      <p className="font-semibold">New crop added</p>
-                      <p className="text-xs text-muted-foreground">Your Tomato crop has been successfully added to your records.</p>
+                      <p className="font-semibold">{t('notifications.item1.title')}</p>
+                      <p className="text-xs text-muted-foreground">{t('notifications.item1.description')}</p>
                     </div>
                   </div>
                 </DropdownMenuItem>
@@ -129,8 +127,8 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
                   <div className="flex items-start gap-3">
                     <Bell className="h-5 w-5 text-blue-500 mt-1" />
                     <div>
-                      <p className="font-semibold">AI Suggestion Ready</p>
-                      <p className="text-xs text-muted-foreground">We have new fertilizer recommendations for your farm.</p>
+                      <p className="font-semibold">{t('notifications.item2.title')}</p>
+                      <p className="text-xs text-muted-foreground">{t('notifications.item2.description')}</p>
                     </div>
                   </div>
                 </DropdownMenuItem>
@@ -157,19 +155,19 @@ export function DashboardLayout({ children, navItems, userRole }: DashboardLayou
                 <DropdownMenuItem asChild>
                   <Link href={profileLink}>
                     <UserIcon className="mr-2 h-4 w-4" />
-                    <span>Profile</span>
+                    <span>{t('profile.title')}</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout}>
                   <LogOut className="mr-2 h-4 w-4" />
-                  <span>Log out</span>
+                  <span>{t('profile.logout')}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </header>
           <main className="flex-1 p-4 sm:px-6 sm:py-0">{children}</main>
-        </SidebarInset>
+        </main>
       </div>
     </SidebarProvider>
   );
