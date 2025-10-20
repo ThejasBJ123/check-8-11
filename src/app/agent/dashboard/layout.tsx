@@ -9,7 +9,7 @@ const navItems: NavItem[] = [
   { href: '/agent/dashboard/soil-testing', label: 'Soil Testing Reports', icon: TestTube2 },
   { href: '/agent/dashboard/selling-buying', label: 'Selling & Buying', icon: Coins },
   { href: '/agent/dashboard/download-data', label: 'Download Data', icon: Download },
-  { href: '/agent/dashboard/more-options', label: 'More Options', icon: Settings },
+  { href: '/agent/dashboard/profile', label: 'Profile', icon: Settings },
 ];
 
 export default function AgentDashboardLayout({
