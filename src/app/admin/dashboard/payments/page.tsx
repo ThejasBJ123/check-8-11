@@ -1,20 +1,53 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Download, Filter } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
-// Mock data
-const payments = [
-  { id: 'TRX001', user: 'Anusha Kumari', amount: '₹50.00', status: 'Completed', date: '2023-10-26' },
-  { id: 'TRX002', user: 'Balaji Reddy', amount: '₹120.00', status: 'Completed', date: '2023-10-25' },
-  { id: 'TRX003', user: 'Sunita Sharma', amount: '₹75.00', status: 'Pending', date: '2023-10-24' },
-];
+type Payment = {
+  id: string;
+  user: string;
+  amount: string;
+  status: 'Completed' | 'Pending';
+  date: string;
+};
 
 export default function PaymentsPage() {
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [totalRevenue, setTotalRevenue] = useState(0);
+
+  useEffect(() => {
+    try {
+      const salesData = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+      const completedSales = salesData.filter((sale: any) => sale.status === 'Sold');
+
+      const paymentRecords = completedSales.map((sale: any, index: number) => {
+        const saleDate = new Date(); // Using current date as mock transaction date
+        return {
+          id: `TRX${sale.id.replace('SALE', '')}`,
+          user: sale.farmerName,
+          amount: `₹${parseFloat(sale.price.replace(/₹/g, ''))}`,
+          status: 'Completed' as const,
+          date: saleDate.toISOString().split('T')[0],
+        };
+      });
+
+      const revenue = completedSales.reduce((acc: number, sale: any) => {
+        const price = parseFloat(sale.price.replace(/₹/g, ''));
+        return acc + (isNaN(price) ? 0 : price);
+      }, 0);
+      
+      setPayments(paymentRecords.reverse());
+      setTotalRevenue(revenue);
+
+    } catch (error) {
+      console.error("Failed to load payment data from localStorage", error);
+    }
+  }, []);
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
@@ -35,7 +68,7 @@ export default function PaymentsPage() {
           <Input type="date" className="w-auto" />
           <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filter</Button>
         </div>
-        <div className="text-lg font-bold">Total Revenue: ₹170.00</div>
+        <div className="text-lg font-bold">Total Revenue: ₹{totalRevenue.toFixed(2)}</div>
       </div>
 
       <div className="rounded-lg border">
@@ -50,19 +83,25 @@ export default function PaymentsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {payments.map((payment) => (
-              <TableRow key={payment.id}>
-                <TableCell>{payment.id}</TableCell>
-                <TableCell>{payment.user}</TableCell>
-                <TableCell>{payment.amount}</TableCell>
-                <TableCell>
-                  <Badge variant={payment.status === 'Completed' ? 'default' : 'secondary'}>
-                    {payment.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>{payment.date}</TableCell>
-              </TableRow>
-            ))}
+            {payments.length > 0 ? (
+                payments.map((payment) => (
+                <TableRow key={payment.id}>
+                    <TableCell>{payment.id}</TableCell>
+                    <TableCell>{payment.user}</TableCell>
+                    <TableCell>{payment.amount}</TableCell>
+                    <TableCell>
+                    <Badge variant={payment.status === 'Completed' ? 'default' : 'secondary'}>
+                        {payment.status}
+                    </Badge>
+                    </TableCell>
+                    <TableCell>{payment.date}</TableCell>
+                </TableRow>
+                ))
+            ) : (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center h-24">No completed payments yet.</TableCell>
+                </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
