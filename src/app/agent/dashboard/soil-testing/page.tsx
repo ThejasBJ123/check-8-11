@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, MoreHorizontal, Upload } from 'lucide-react';
+import { Download, MoreHorizontal, Upload, TestTube2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -19,7 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 
 type SoilTestReport = {
   id: string;
@@ -162,67 +161,62 @@ export default function SoilTestingPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Report ID</TableHead>
-              <TableHead>Farmer Name</TableHead>
-              <TableHead>Nitrogen</TableHead>
-              <TableHead>Phosphorus</TableHead>
-              <TableHead>Potassium</TableHead>
-              <TableHead>pH Value</TableHead>
-              <TableHead>Test Date</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-                 Array.from({ length: 3 }).map((_, i) => (
-                    <TableRow key={i}>
-                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-16" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
-                    </TableRow>
-                ))
-            ) : reports.length > 0 ? (
-                reports.map((report) => (
-                <TableRow key={report.id}>
-                    <TableCell>{report.id}</TableCell>
-                    <TableCell>{report.farmerName}</TableCell>
-                    <TableCell>{report.nitrogen} kg/ha</TableCell>
-                    <TableCell>{report.phosphorus} kg/ha</TableCell>
-                    <TableCell>{report.potassium} kg/ha</TableCell>
-                    <TableCell>{report.ph}</TableCell>
-                    <TableCell>{report.date}</TableCell>
-                    <TableCell className="text-right">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View</DropdownMenuItem>
-                        <DropdownMenuItem>Download</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                    </TableCell>
-                </TableRow>
-                ))
-            ) : (
-                <TableRow>
-                    <TableCell colSpan={8} className="text-center h-24">No reports found.</TableCell>
-                </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {loading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+                <Card key={i}>
+                    <CardHeader>
+                        <Skeleton className="h-6 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-full" />
+                    </CardContent>
+                    <CardFooter>
+                        <Skeleton className="h-8 w-full" />
+                    </CardFooter>
+                </Card>
+            ))
+        ) : reports.length > 0 ? (
+            reports.map((report) => (
+            <Card key={report.id} className="flex flex-col">
+                <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                       <span>{report.farmerName}</span>
+                         <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                                <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                            <DropdownMenuItem>View Details</DropdownMenuItem>
+                            <DropdownMenuItem>Download PDF</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </CardTitle>
+                    <CardDescription>Report ID: {report.id}</CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm flex-grow">
+                    <div><span className="font-medium text-muted-foreground">pH:</span> {report.ph}</div>
+                    <div><span className="font-medium text-muted-foreground">N:</span> {report.nitrogen} kg/ha</div>
+                    <div><span className="font-medium text-muted-foreground">P:</span> {report.phosphorus} kg/ha</div>
+                    <div><span className="font-medium text-muted-foreground">K:</span> {report.potassium} kg/ha</div>
+                </CardContent>
+                <CardFooter className="text-xs text-muted-foreground">
+                    Test Date: {report.date}
+                </CardFooter>
+            </Card>
+            ))
+        ) : (
+            <div className="col-span-full text-center py-24 text-muted-foreground">
+                <TestTube2 className="mx-auto h-12 w-12" />
+                <p className="mt-4">No soil test reports have been uploaded yet.</p>
+            </div>
+        )}
       </div>
     </div>
   );
