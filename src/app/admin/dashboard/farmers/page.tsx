@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Download, Search, MoreHorizontal, UserPlus, Eye, EyeOff, Trash2, Edit, User as UserIcon } from 'lucide-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Download, Search, MoreHorizontal, UserPlus, Eye, EyeOff, Trash2, Edit, User as UserIcon, Undo } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -15,6 +15,7 @@ import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
+import { Separator } from '@/components/ui/separator';
 
 
 type Farmer = {
@@ -23,6 +24,7 @@ type Farmer = {
   email: string;
   location: string;
   password?: string;
+  status: 'active' | 'removed';
   usageData: { name: string; 'Login Frequency': number; 'Usage Time (hrs)': number }[];
 };
 
@@ -96,6 +98,7 @@ export default function FarmersPage() {
           email: f.email,
           location: f.location,
           password: f.password, // Assuming password is saved
+          status: f.status || 'active',
           usageData: usageData
         };
       });
@@ -139,6 +142,7 @@ export default function FarmersPage() {
       email: formData.get('email') as string,
       password: password,
       location: formData.get('location') as string,
+      status: 'active',
     };
     
     try {
@@ -183,21 +187,37 @@ export default function FarmersPage() {
         toast({ title: 'Update Failed', description: 'Could not update farmer details.', variant: 'destructive' });
     }
   };
+  
+  const handleRestoreFarmer = (farmerToRestore: Farmer) => {
+    try {
+      let allFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
+      allFarmers = allFarmers.map((f: any) =>
+        f.email === farmerToRestore.email ? { ...f, status: 'active' } : f
+      );
+      localStorage.setItem('agri-farmers', JSON.stringify(allFarmers));
+      toast({ title: 'Farmer Restored', description: `${farmerToRestore.name}'s account is now active.` });
+      loadFarmers();
+    } catch (error) {
+      toast({ title: 'Restore Failed', description: 'Could not restore the farmer.', variant: 'destructive' });
+    }
+  };
 
   const handleConfirmDelete = () => {
     if (!selectedFarmer) return;
 
     try {
         let allFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
-        allFarmers = allFarmers.filter((f: any) => f.email !== selectedFarmer.email);
+        allFarmers = allFarmers.map((f: any) => 
+            f.email === selectedFarmer.email ? { ...f, status: 'removed' } : f
+        );
         localStorage.setItem('agri-farmers', JSON.stringify(allFarmers));
 
-        toast({ title: 'Farmer Deleted', description: `${selectedFarmer.name}'s account has been removed.`, variant: 'destructive' });
+        toast({ title: 'Farmer Removed', description: `${selectedFarmer.name}'s account has been marked as removed.`, variant: 'destructive' });
         loadFarmers();
         setDeleteOpen(false);
         setSelectedFarmer(null);
     } catch (error) {
-         toast({ title: 'Deletion Failed', description: 'Could not delete the farmer.', variant: 'destructive' });
+         toast({ title: 'Deletion Failed', description: 'Could not remove the farmer.', variant: 'destructive' });
     }
   };
 
@@ -216,23 +236,27 @@ export default function FarmersPage() {
     setProfileOpen(true);
   }
 
-  const filteredFarmers = useMemo(() => {
-    return farmers.filter(farmer => 
+  const { activeFarmers, removedFarmers } = useMemo(() => {
+    const filtered = farmers.filter(farmer => 
         farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
         farmer.id.toLowerCase().includes(searchTerm.toLowerCase())
     );
+    return {
+        activeFarmers: filtered.filter(f => f.status === 'active'),
+        removedFarmers: filtered.filter(f => f.status === 'removed'),
+    };
   }, [farmers, searchTerm]);
 
   const convertToCSV = (data: Farmer[]) => {
-    const headers = ['Farmer ID', 'Name', 'Email', 'Location'];
+    const headers = ['Farmer ID', 'Name', 'Email', 'Location', 'Status'];
     const rows = data.map(farmer => 
-      [farmer.id, `"${farmer.name}"`, farmer.email, `"${farmer.location}"`].join(',')
+      [farmer.id, `"${farmer.name}"`, farmer.email, `"${farmer.location}"`, farmer.status].join(',')
     );
     return [headers.join(','), ...rows].join('\n');
   };
 
   const handleDownload = () => {
-    const csvContent = convertToCSV(filteredFarmers);
+    const csvContent = convertToCSV([...activeFarmers, ...removedFarmers]);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     if (link.download !== undefined) {
@@ -252,6 +276,92 @@ export default function FarmersPage() {
   const togglePasswordVisibility = (farmerId: string) => {
     setVisiblePasswords(prev => ({ ...prev, [farmerId]: !prev[farmerId] }));
   };
+  
+  const FarmerCard = ({ farmer }: { farmer: Farmer }) => (
+    <Card className={`flex flex-col ${farmer.status === 'removed' ? 'opacity-60' : ''}`}>
+       <CardHeader>
+           <div className="flex justify-between items-start">
+               <div className="flex items-center gap-4">
+                    <Avatar className="h-12 w-12">
+                       <AvatarImage src={`https://picsum.photos/seed/${farmer.name}/100/100`} />
+                       <AvatarFallback>{farmer.name.charAt(0)}</AvatarFallback>
+                   </Avatar>
+                   <div>
+                       <CardTitle>{farmer.name}</CardTitle>
+                       <CardDescription>{farmer.email}</CardDescription>
+                   </div>
+               </div>
+                <DropdownMenu>
+                   <DropdownMenuTrigger asChild>
+                       <Button variant="ghost" size="icon">
+                       <MoreHorizontal className="h-4 w-4" />
+                       </Button>
+                   </DropdownMenuTrigger>
+                   <DropdownMenuContent align="end">
+                       <DropdownMenuItem onClick={() => openProfileDialog(farmer)}>
+                           <UserIcon className="mr-2 h-4 w-4" /> View Profile
+                       </DropdownMenuItem>
+                       <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>
+                           <Eye className="mr-2 h-4 w-4" /> View Crops
+                       </DropdownMenuItem>
+                       {farmer.status === 'active' && (
+                        <>
+                          <DropdownMenuItem onClick={() => openEditDialog(farmer)}>
+                              <Edit className="mr-2 h-4 w-4" /> Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => openDeleteDialog(farmer)} className="text-destructive">
+                              <Trash2 className="mr-2 h-4 w-4" /> Remove Account
+                          </DropdownMenuItem>
+                        </>
+                       )}
+                       {farmer.status === 'removed' && (
+                           <DropdownMenuItem onClick={() => handleRestoreFarmer(farmer)}>
+                               <Undo className="mr-2 h-4 w-4" /> Restore Account
+                           </DropdownMenuItem>
+                       )}
+                   </DropdownMenuContent>
+               </DropdownMenu>
+           </div>
+       </CardHeader>
+       <CardContent className="flex-grow space-y-4">
+           <div>
+               <Label>Location</Label>
+               <p className="text-sm">{farmer.location}</p>
+           </div>
+           <div>
+               <Label>Password</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                       type={visiblePasswords[farmer.id] ? 'text' : 'password'}
+                       value={farmer.password}
+                       readOnly
+                       className="border-none p-0 h-auto bg-transparent"
+                   />
+                   <Button variant="ghost" size="icon" onClick={() => togglePasswordVisibility(farmer.id)}>
+                       {visiblePasswords[farmer.id] ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
+                   </Button>
+               </div>
+           </div>
+            <div>
+               <Label>Activity (Last 4 Weeks)</Label>
+               <div className="h-40 w-full mt-2">
+                   <ResponsiveContainer width="100%" height="100%">
+                       <BarChart data={farmer.usageData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                           <CartesianGrid strokeDasharray="3 3" vertical={false}/>
+                           <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+                           <YAxis fontSize={12} tickLine={false} axisLine={false} domain={[0, 'dataMax + 2']}/>
+                           <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
+                           <Legend wrapperStyle={{fontSize: "12px"}}/>
+                           <Bar dataKey="Login Frequency" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                           <Bar dataKey="Usage Time (hrs)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                       </BarChart>
+                   </ResponsiveContainer>
+               </div>
+           </div>
+       </CardContent>
+    </Card>
+  );
 
   return (
     <div>
@@ -323,86 +433,23 @@ export default function FarmersPage() {
             Array.from({ length: 2 }).map((_, i) => (
                 <Card key={i}><CardContent className="p-6"><Skeleton className="h-80 w-full" /></CardContent></Card>
             ))
-        ) : filteredFarmers.length > 0 ? (
-          filteredFarmers.map((farmer) => (
-             <Card key={farmer.id} className="flex flex-col">
-                <CardHeader>
-                    <div className="flex justify-between items-start">
-                        <div className="flex items-center gap-4">
-                             <Avatar className="h-12 w-12">
-                                <AvatarImage src={`https://picsum.photos/seed/${farmer.name}/100/100`} />
-                                <AvatarFallback>{farmer.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                                <CardTitle>{farmer.name}</CardTitle>
-                                <CardDescription>{farmer.email}</CardDescription>
-                            </div>
-                        </div>
-                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => openProfileDialog(farmer)}>
-                                    <UserIcon className="mr-2 h-4 w-4" /> View Profile
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>
-                                    <Eye className="mr-2 h-4 w-4" /> View Crops
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openEditDialog(farmer)}>
-                                    <Edit className="mr-2 h-4 w-4" /> Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openDeleteDialog(farmer)} className="text-destructive">
-                                    <Trash2 className="mr-2 h-4 w-4" /> Delete
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                </CardHeader>
-                <CardContent className="flex-grow space-y-4">
-                    <div>
-                        <Label>Location</Label>
-                        <p className="text-sm">{farmer.location}</p>
-                    </div>
-                    <div>
-                        <Label>Password</Label>
-                         <div className="flex items-center gap-2">
-                           <Input
-                                type={visiblePasswords[farmer.id] ? 'text' : 'password'}
-                                value={farmer.password}
-                                readOnly
-                                className="border-none p-0 h-auto bg-transparent"
-                            />
-                            <Button variant="ghost" size="icon" onClick={() => togglePasswordVisibility(farmer.id)}>
-                                {visiblePasswords[farmer.id] ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}
-                            </Button>
-                        </div>
-                    </div>
-                     <div>
-                        <Label>Activity (Last 4 Weeks)</Label>
-                        <div className="h-40 w-full mt-2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={farmer.usageData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false}/>
-                                    <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                                    <YAxis fontSize={12} tickLine={false} axisLine={false}/>
-                                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
-                                    <Legend wrapperStyle={{fontSize: "12px"}}/>
-                                    <Bar dataKey="Login Frequency" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
-                                    <Bar dataKey="Usage Time (hrs)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-                </CardContent>
-             </Card>
-          ))
+        ) : activeFarmers.length > 0 ? (
+          activeFarmers.map((farmer) => <FarmerCard key={farmer.id} farmer={farmer} />)
         ) : (
-            <div className="col-span-full text-center h-24 py-10">No farmers found.</div>
+            <div className="col-span-full text-center h-24 py-10">No active farmers found.</div>
         )}
       </div>
+
+      {removedFarmers.length > 0 && (
+        <div className="mt-12">
+            <h2 className="text-2xl font-bold tracking-tight">Removed Accounts</h2>
+            <p className="text-muted-foreground">These accounts are inactive and can be restored.</p>
+            <Separator className="my-4" />
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {removedFarmers.map((farmer) => <FarmerCard key={farmer.id} farmer={farmer} />)}
+            </div>
+        </div>
+      )}
 
        <Dialog open={isViewCropsOpen} onOpenChange={setViewCropsOpen}>
         <DialogContent className="max-w-3xl">
@@ -483,12 +530,12 @@ export default function FarmersPage() {
                 <DialogHeader>
                     <DialogTitle>Are you sure?</DialogTitle>
                     <DialogDescription>
-                        This action cannot be undone. This will permanently delete the account for {selectedFarmer?.name} and all associated data.
+                        This action will mark the account for {selectedFarmer?.name} as removed. They will not be able to log in but their data will be preserved.
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-                    <Button variant="destructive" onClick={handleConfirmDelete}>Delete Farmer</Button>
+                    <Button variant="destructive" onClick={handleConfirmDelete}>Remove Account</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -526,5 +573,3 @@ export default function FarmersPage() {
     </div>
   );
 }
-
-    

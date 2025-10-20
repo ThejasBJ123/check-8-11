@@ -8,6 +8,7 @@ export type User = {
   email: string;
   role: 'Farmer' | 'Agent' | 'Admin';
   location?: string;
+  status?: 'active' | 'removed';
 };
 
 type AuthContextType = {
@@ -55,14 +56,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let loggedInUser: User | null = null;
     
     if (credentials.role === 'Admin' && credentials.email === MOCK_USERS.admin.email && credentials.pass === MOCK_USERS.admin.pass) {
-      loggedInUser = { name: MOCK_USERS.admin.name, email: MOCK_USERS.admin.email, role: 'Admin' };
+      loggedInUser = { name: MOCK_USERS.admin.name, email: MOCK_USERS.admin.email, role: 'Admin', status: 'active' };
     } else if (credentials.role === 'Agent' && credentials.email === MOCK_USERS.agent.email && credentials.pass === MOCK_USERS.agent.pass) {
-      loggedInUser = { name: MOCK_USERS.agent.name, email: MOCK_USERS.agent.email, role: 'Agent' };
+      loggedInUser = { name: MOCK_USERS.agent.name, email: MOCK_USERS.agent.email, role: 'Agent', status: 'active' };
     } else if (credentials.role === 'Farmer') {
       const farmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
       const foundFarmer = farmers.find((f: any) => f.email === credentials.email && f.password === credentials.pass);
       if (foundFarmer) {
-        loggedInUser = { name: foundFarmer.name, email: foundFarmer.email, role: 'Farmer', location: foundFarmer.location };
+        if (foundFarmer.status === 'removed') {
+            setLoading(false);
+            throw new Error('This account has been removed. Please contact support.');
+        }
+        loggedInUser = { name: foundFarmer.name, email: foundFarmer.email, role: 'Farmer', location: foundFarmer.location, status: 'active' };
       }
     }
 
@@ -95,7 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (farmers.some((f: any) => f.email === details.email)) {
         throw new Error('User with this email already exists.');
     }
-    farmers.push(details);
+    const newFarmer = { ...details, status: 'active' };
+    farmers.push(newFarmer);
     localStorage.setItem('agri-farmers', JSON.stringify(farmers));
   };
 
