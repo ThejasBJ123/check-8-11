@@ -36,6 +36,13 @@ type Crop = {
   imageUrl: string;
 };
 
+const getWeekNumber = (d: Date): number => {
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+};
+
 export default function FarmersPage() {
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,19 +61,44 @@ export default function FarmersPage() {
   const loadFarmers = () => {
     try {
       const storedFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
-      const formattedFarmers = storedFarmers.map((f: any) => ({
-        id: f.email, // Using email as a unique ID
-        name: f.name,
-        email: f.email,
-        location: f.location,
-        password: f.password, // Assuming password is saved
-        usageData: [ // Mock usage data for chart
-          { name: 'Week 1', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
-          { name: 'Week 2', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
-          { name: 'Week 3', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
-          { name: 'Week 4', 'Login Frequency': Math.floor(Math.random() * 10), 'Usage Time (hrs)': Math.floor(Math.random() * 5) + 1 },
-        ]
-      }));
+      const loginHistory = JSON.parse(localStorage.getItem('agri-login-history') || '{}');
+      const now = new Date();
+      const currentWeek = getWeekNumber(now);
+      const currentYear = now.getFullYear();
+
+      const formattedFarmers = storedFarmers.map((f: any) => {
+        const farmerLoginHistory = loginHistory[f.email] || [];
+        const weeklyLogins = [0, 0, 0, 0];
+
+        farmerLoginHistory.forEach((loginTimestamp: string) => {
+            const loginDate = new Date(loginTimestamp);
+            const loginWeek = getWeekNumber(loginDate);
+            const loginYear = loginDate.getFullYear();
+            
+            if (loginYear === currentYear) {
+                const weekDiff = currentWeek - loginWeek;
+                if (weekDiff >= 0 && weekDiff < 4) {
+                    weeklyLogins[3 - weekDiff]++;
+                }
+            }
+        });
+        
+        const usageData = [
+          { name: 'Week 1', 'Login Frequency': weeklyLogins[0], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+          { name: 'Week 2', 'Login Frequency': weeklyLogins[1], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+          { name: 'Week 3', 'Login Frequency': weeklyLogins[2], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+          { name: 'Week 4', 'Login Frequency': weeklyLogins[3], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+        ];
+        
+        return {
+          id: f.email, // Using email as a unique ID
+          name: f.name,
+          email: f.email,
+          location: f.location,
+          password: f.password, // Assuming password is saved
+          usageData: usageData
+        };
+      });
       setFarmers(formattedFarmers);
     } catch (error) {
       console.error("Could not load farmers from local storage", error);

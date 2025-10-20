@@ -69,6 +69,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loggedInUser) {
       setUser(loggedInUser);
       localStorage.setItem('agri-user', JSON.stringify(loggedInUser));
+
+      // Track login history for farmers
+      if (loggedInUser.role === 'Farmer') {
+        const loginHistory = JSON.parse(localStorage.getItem('agri-login-history') || '{}');
+        if (!loginHistory[loggedInUser.email]) {
+          loginHistory[loggedInUser.email] = [];
+        }
+        loginHistory[loggedInUser.email].push(new Date().toISOString());
+        localStorage.setItem('agri-login-history', JSON.stringify(loginHistory));
+      }
+
       const redirectPath = `/${loggedInUser.role.toLowerCase()}/dashboard`;
       router.push(redirectPath);
     } else {
