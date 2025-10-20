@@ -229,27 +229,6 @@ export default function CropDataPage() {
     });
   };
 
-  const growthStageData = useMemo(() => {
-    const stageCounts = crops.reduce((acc, crop) => {
-      acc[crop.growthStage] = (acc[crop.growthStage] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-
-    return Object.entries(stageCounts).map(([name, count]) => ({ name, count }));
-  }, [crops]);
-
-  const latestSoilTestData = useMemo(() => {
-    if (soilTests.length === 0) return [];
-    const latestTest = soilTests.reduce((latest, current) => new Date(current.date) > new Date(latest.date) ? current : latest);
-    
-    return [
-      { name: 'pH', value: latestTest.ph, fill: 'hsl(var(--chart-1))' },
-      { name: 'Nitrogen', value: latestTest.nitrogen, fill: 'hsl(var(--chart-2))' },
-      { name: 'Phosphorus', value: latestTest.phosphorus, fill: 'hsl(var(--chart-3))' },
-      { name: 'Potassium', value: latestTest.potassium, fill: 'hsl(var(--chart-4))' },
-    ];
-  }, [soilTests]);
-
   const getDaysGrown = (plantingDate: string) => {
     const plantDate = new Date(plantingDate);
     const timeDiff = currentDate.getTime() - plantDate.getTime();
@@ -320,56 +299,7 @@ export default function CropDataPage() {
           </Button>
         </div>
       </div>
-
-      <div className="grid gap-8 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Growth Stage Distribution</CardTitle></CardHeader>
-          <CardContent>
-            <div className="h-[300px]">
-             {crops.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={growthStageData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis allowDecimals={false} />
-                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} />
-                    <Legend />
-                    <Bar dataKey="count" fill="hsl(var(--primary))" name="Number of Crops" />
-                    </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    No crop data available.
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-         <Card>
-          <CardHeader><CardTitle>Latest Soil Nutrient Analysis</CardTitle></CardHeader>
-          <CardContent>
-             {soilTests.length > 0 ? (
-                <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={latestSoilTestData} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis type="number" />
-                    <YAxis type="category" dataKey="name" width={120} />
-                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))' }} cursor={{fill: 'hsl(var(--muted))'}} />
-                    <Bar dataKey="value" name="Value" />
-                    </BarChart>
-                </ResponsiveContainer>
-                </div>
-            ) : (
-                <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                    No soil test data available.
-                </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
+      
       <Card className="my-8">
         <CardHeader>
           <CardTitle>My Crops</CardTitle>
