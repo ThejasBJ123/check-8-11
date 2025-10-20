@@ -1,159 +1,222 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, MoreHorizontal } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Download, PlusCircle, Filter, MoreHorizontal, ShoppingCart } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import Image from 'next/image';
+import { Separator } from '@/components/ui/separator';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-type Sale = {
+type Product = {
   id: string;
-  farmerName: string;
-  crop: string;
+  name: string;
+  seller: string;
   quantity: string;
   price: string;
-  buyer?: string;
+  imageUrl: string;
   status: 'Available' | 'Sold';
+  buyer?: string;
 };
 
 export default function SellingPage() {
-  const [sales, setSales] = useState<Sale[]>([]);
-  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const [filter, setFilter] = useState('');
+  const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
+  const [soldProducts, setSoldProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const loadSales = () => {
+  const loadProducts = () => {
     setLoading(true);
     try {
-      const storedSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
-      const formattedSales = storedSales.map((s: any) => ({
-        id: s.id,
-        farmerName: s.farmerName,
-        crop: s.crop,
-        quantity: s.quantity,
-        price: s.price,
-        status: s.status,
-        buyer: s.status === 'Sold' ? 'Agent/Admin' : 'N/A', // Simplified buyer logic
+      const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+      
+      const formattedProducts = allSales.map((sale: any) => ({
+        id: sale.id,
+        name: sale.crop,
+        seller: sale.farmerName,
+        quantity: sale.quantity,
+        price: sale.price,
+        imageUrl: sale.imageUrl,
+        status: sale.status,
+        buyer: sale.status === 'Sold' ? 'Agent/Admin' : 'N/A', // Simplified buyer logic
       }));
-      setSales(formattedSales);
+
+      setAvailableProducts(formattedProducts.filter((p: Product) => p.status === 'Available'));
+      setSoldProducts(formattedProducts.filter((p: Product) => p.status === 'Sold').reverse());
+
     } catch (error) {
-      console.error("Could not load sales from local storage", error);
-      toast({ title: "Error", description: "Failed to load sales data.", variant: "destructive" });
+      console.error("Could not load sales data from local storage", error);
+      toast({ title: 'Error', description: 'Could not load products.', variant: 'destructive'});
     } finally {
       setLoading(false);
     }
-  };
-  
+  }
+
   useEffect(() => {
-    loadSales();
+    loadProducts();
   }, [toast]);
 
-  const handleUpdateStatus = (saleId: string, newStatus: 'Available' | 'Sold') => {
+  const handleUpdateStatus = (productId: string, newStatus: 'Available' | 'Sold') => {
     try {
         const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
         const updatedSales = allSales.map((sale: any) => 
-            sale.id === saleId ? { ...sale, status: newStatus } : sale
+            sale.id === productId ? { ...sale, status: newStatus } : sale
         );
         localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
-        setSales(prevSales => prevSales.map(s => s.id === saleId ? {...s, status: newStatus, buyer: newStatus === 'Sold' ? 'Agent/Admin' : 'N/A'} : s));
+
+        // Reload products from storage to ensure consistency
+        loadProducts();
 
         toast({
             title: 'Status Updated',
-            description: `Sale ${saleId} has been marked as ${newStatus}.`,
+            description: `Product status has been updated to ${newStatus}.`,
         });
     } catch (error) {
          toast({
             title: 'Update Failed',
-            description: 'Could not update the sale status.',
+            description: 'Could not update the product status.',
             variant: 'destructive'
         });
     }
   };
 
+  const filteredAvailableProducts = useMemo(() => {
+    return availableProducts.filter((product) =>
+      product.name.toLowerCase().includes(filter.toLowerCase()) ||
+      product.seller.toLowerCase().includes(filter.toLowerCase())
+    );
+  }, [availableProducts, filter]);
+  
+  const filteredSoldProducts = useMemo(() => {
+    return soldProducts.filter((product) =>
+      product.name.toLowerCase().includes(filter.toLowerCase()) ||
+      product.seller.toLowerCase().includes(filter.toLowerCase())
+    );
+  }, [soldProducts, filter]);
+
+  const ProductCard = ({ product }: { product: Product }) => (
+    <Card className="flex flex-col">
+      <CardHeader className="p-0">
+        <div className="relative h-48 w-full">
+          <Image 
+            src={product.imageUrl} 
+            alt={product.name} 
+            fill 
+            className="object-cover rounded-t-lg"
+            data-ai-hint="product photo"
+          />
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 flex-grow space-y-2">
+        <div className='flex justify-between items-start'>
+            <h3 className="text-lg font-bold">{product.name}</h3>
+             <Badge variant={product.status === 'Sold' ? 'destructive' : 'default'}>
+                {product.status}
+            </Badge>
+        </div>
+        <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
+        <p className="text-sm text-muted-foreground">Quantity: {product.quantity}</p>
+        <p className="text-xl font-semibold mt-2">{product.price}</p>
+         {product.status === 'Sold' && <p className="text-sm text-muted-foreground">Buyer: {product.buyer}</p>}
+      </CardContent>
+      <CardFooter className="p-4 pt-0">
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="w-full">
+                    <MoreHorizontal className="mr-2 h-4 w-4" />
+                    Manage
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                {product.status === 'Available' ? (
+                <DropdownMenuItem onClick={() => handleUpdateStatus(product.id, 'Sold')}>Mark as Sold</DropdownMenuItem>
+                ) : (
+                <DropdownMenuItem onClick={() => handleUpdateStatus(product.id, 'Available')}>Mark as Available</DropdownMenuItem>
+                )}
+            </DropdownMenuContent>
+        </DropdownMenu>
+      </CardFooter>
+    </Card>
+  );
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="font-headline text-3xl font-bold tracking-tight">Selling</h1>
-          <p className="text-muted-foreground">Monitor ongoing and completed crop sales across the platform.</p>
+          <h1 className="font-headline text-3xl font-bold tracking-tight">
+            Selling
+          </h1>
+          <p className="text-muted-foreground">
+            Monitor ongoing and completed crop sales across the platform.
+          </p>
         </div>
-        <Button variant="outline">
-          <Download className="mr-2 h-4 w-4" />
-          Download Report
-        </Button>
+        <div className="flex gap-2">
+           <Button variant="outline">
+            <Download className="mr-2 h-4 w-4" />
+            Download Report
+          </Button>
+        </div>
       </div>
 
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Sell ID</TableHead>
-              <TableHead>Farmer Name</TableHead>
-              <TableHead>Crop Name</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Buyer</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+       <div className="flex justify-between items-center mb-4">
+        <div className="relative w-full max-w-sm">
+          <Filter className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Filter by crop or farmer..."
+            className="pl-8"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </div>
+      </div>
+      
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight">Available for Sale</h2>
+        <Separator className="my-4"/>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}>
-                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                        <TableCell><Skeleton className="h-5 w-28" /></TableCell>
-                        <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
-                        <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
-                    </TableRow>
+                Array.from({ length: 4 }).map((_, i) => (
+                    <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>
                 ))
-            ) : sales.length > 0 ? (
-                sales.map((sale) => (
-              <TableRow key={sale.id}>
-                <TableCell>{sale.id}</TableCell>
-                <TableCell>{sale.farmerName}</TableCell>
-                <TableCell>{sale.crop}</TableCell>
-                <TableCell>{sale.quantity}</TableCell>
-                <TableCell>{sale.price}</TableCell>
-                <TableCell>{sale.buyer || 'N/A'}</TableCell>
-                <TableCell>
-                   <Badge variant={sale.status === 'Sold' ? 'destructive' : 'default'}>
-                    {sale.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>View Details</DropdownMenuItem>
-                       {sale.status === 'Available' ? (
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(sale.id, 'Sold')}>Mark as Sold</DropdownMenuItem>
-                      ) : (
-                        <DropdownMenuItem onClick={() => handleUpdateStatus(sale.id, 'Available')}>Mark as Available</DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
+            ) : filteredAvailableProducts.length > 0 ? (
+            filteredAvailableProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
             ))
             ) : (
-                <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center">No sales data found.</TableCell>
-                </TableRow>
+            <div className="col-span-full text-center py-24 text-muted-foreground">
+                No products currently available for sale.
+            </div>
             )}
-          </TableBody>
-        </Table>
+        </div>
       </div>
+
+      {soldProducts.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold tracking-tight">Recently Sold</h2>
+            <Separator className="my-4"/>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {loading ? (
+                    Array.from({ length: 2 }).map((_, i) => (
+                        <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>
+                    ))
+                ) : filteredSoldProducts.map((product) => (
+                    <ProductCard key={product.id} product={product}/>
+                ))}
+            </div>
+          </div>
+      )}
     </div>
   );
 }
