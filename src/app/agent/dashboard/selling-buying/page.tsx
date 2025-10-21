@@ -32,6 +32,8 @@ type Product = {
   status: 'Available' | 'Sold';
 };
 
+const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
+
 export default function SellingBuyingPage() {
   const { toast } = useToast();
   const [filter, setFilter] = useState('');
@@ -139,52 +141,64 @@ export default function SellingBuyingPage() {
     );
   }, [soldProducts, filter]);
 
-  const ProductCard = ({ product, isSold = false }: { product: Product, isSold?: boolean }) => (
-    <Card className="flex flex-col">
-      <CardHeader className="p-0">
-        <div className="relative h-48 w-full">
-          <Image 
-            src={product.imageUrl} 
-            alt={product.name} 
-            fill 
-            className="object-cover rounded-t-lg"
-            data-ai-hint="product photo"
-          />
-          <Badge className="absolute top-2 right-2" variant={isSold ? 'destructive' : 'secondary'}>
-            {isSold ? 'Sold' : `${product.quantity} left`}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="p-4 flex-grow">
-        <h3 className="text-lg font-bold">{product.name}</h3>
-        <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
-        <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
-      </CardContent>
-      <CardFooter className="p-4 pt-0">
-        {isSold ? (
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" className="w-full">
-                        <MoreHorizontal className="mr-2 h-4 w-4" />
-                        Manage
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => handleUndoSale(product)}>
-                        <Undo className="mr-2 h-4 w-4" />
-                        Undo Sale
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        ) : (
-            <Button className="w-full" onClick={() => handleBuyClick(product)}>
-                <ShoppingCart className="mr-2 h-4 w-4" />
-                Buy Now
-            </Button>
-        )}
-      </CardFooter>
-    </Card>
-  );
+  const ProductCard = ({ product, isSold = false }: { product: Product, isSold?: boolean }) => {
+    let imageUrl = product.imageUrl;
+    try {
+      const url = new URL(product.imageUrl);
+      if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+        imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+      }
+    } catch (e) {
+      imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+    }
+
+    return (
+        <Card className="flex flex-col">
+        <CardHeader className="p-0">
+            <div className="relative h-48 w-full">
+            <Image 
+                src={imageUrl} 
+                alt={product.name} 
+                fill 
+                className="object-cover rounded-t-lg"
+                data-ai-hint="product photo"
+            />
+            <Badge className="absolute top-2 right-2" variant={isSold ? 'destructive' : 'secondary'}>
+                {isSold ? 'Sold' : `${product.quantity} left`}
+            </Badge>
+            </div>
+        </CardHeader>
+        <CardContent className="p-4 flex-grow">
+            <h3 className="text-lg font-bold">{product.name}</h3>
+            <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
+            <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
+        </CardContent>
+        <CardFooter className="p-4 pt-0">
+            {isSold ? (
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="secondary" className="w-full">
+                            <MoreHorizontal className="mr-2 h-4 w-4" />
+                            Manage
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleUndoSale(product)}>
+                            <Undo className="mr-2 h-4 w-4" />
+                            Undo Sale
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            ) : (
+                <Button className="w-full" onClick={() => handleBuyClick(product)}>
+                    <ShoppingCart className="mr-2 h-4 w-4" />
+                    Buy Now
+                </Button>
+            )}
+        </CardFooter>
+        </Card>
+    );
+  };
 
   return (
     <div>
