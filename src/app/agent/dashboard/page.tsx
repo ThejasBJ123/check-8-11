@@ -13,6 +13,8 @@ type Farmer = { name: string; email: string; location: string };
 type SoilTest = { farmerName: string; date: string; ph: number };
 type Sale = { id: string; farmerName: string; crop: string; price: string; status: 'Available' | 'Sold'; imageUrl: string; };
 
+const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
+
 export default function AgentDashboardPage() {
   const [farmerCount, setFarmerCount] = useState(0);
   const [soilTestCount, setSoilTestCount] = useState(0);
@@ -137,27 +139,38 @@ export default function AgentDashboardPage() {
           <CardContent>
             {recentSales.length > 0 ? (
               <div className="space-y-4">
-                {recentSales.map((sale) => (
-                  <div key={sale.id} className="flex items-center gap-4">
-                    <Image
-                      src={sale.imageUrl}
-                      alt={sale.crop}
-                      width={48}
-                      height={48}
-                      className="rounded-md object-cover h-12 w-12"
-                      data-ai-hint="crop photo"
-                    />
-                    <div>
-                      <p className="font-medium">{sale.crop}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {sale.price} by {sale.farmerName}
-                      </p>
-                    </div>
-                    <Badge variant={sale.status === 'Sold' ? 'secondary' : 'default'} className="ml-auto">
-                      {sale.status}
-                    </Badge>
-                  </div>
-                ))}
+                {recentSales.map((sale) => {
+                    let imageUrl = sale.imageUrl;
+                    try {
+                      const url = new URL(sale.imageUrl);
+                      if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+                        imageUrl = `https://picsum.photos/seed/${sale.crop.toLowerCase()}/400/300`;
+                      }
+                    } catch (e) {
+                      imageUrl = `https://picsum.photos/seed/${sale.crop.toLowerCase()}/400/300`;
+                    }
+                    return (
+                      <div key={sale.id} className="flex items-center gap-4">
+                        <Image
+                          src={imageUrl}
+                          alt={sale.crop}
+                          width={48}
+                          height={48}
+                          className="rounded-md object-cover h-12 w-12"
+                          data-ai-hint="crop photo"
+                        />
+                        <div>
+                          <p className="font-medium">{sale.crop}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {sale.price} by {sale.farmerName}
+                          </p>
+                        </div>
+                        <Badge variant={sale.status === 'Sold' ? 'secondary' : 'default'} className="ml-auto">
+                          {sale.status}
+                        </Badge>
+                      </div>
+                    )
+                })}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
