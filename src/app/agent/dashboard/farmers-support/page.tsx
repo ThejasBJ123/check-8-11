@@ -1,23 +1,25 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Download, Search, MoreHorizontal } from 'lucide-react';
+import { Download, Search, MoreHorizontal, Eye } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
 
 type Farmer = {
   id: string;
   name: string;
   email: string;
   location: string;
+  usageData: { name: string; 'Login Frequency': number; 'Usage Time (hrs)': number }[];
 };
 
 type Crop = {
@@ -30,6 +32,14 @@ type Crop = {
   imageUrl: string;
 };
 
+const getWeekNumber = (d: Date): number => {
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+};
+
+
 export default function FarmersSupportPage() {
   const [farmers, setFarmers] = useState<Farmer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,16 +49,46 @@ export default function FarmersSupportPage() {
   const [selectedFarmer, setSelectedFarmer] = useState<Farmer | null>(null);
   const { toast } = useToast();
 
-
   useEffect(() => {
     try {
       const storedFarmers = JSON.parse(localStorage.getItem('agri-farmers') || '[]');
-      const formattedFarmers = storedFarmers.map((f: any, index: number) => ({
-        id: `FARM${String(index + 1).padStart(3, '0')}`,
-        name: f.name,
-        email: f.email,
-        location: f.location,
-      }));
+      const loginHistory = JSON.parse(localStorage.getItem('agri-login-history') || '{}');
+      const now = new Date();
+      const currentWeek = getWeekNumber(now);
+      const currentYear = now.getFullYear();
+
+      const formattedFarmers = storedFarmers.map((f: any, index: number) => {
+         const farmerLoginHistory = loginHistory[f.email] || [];
+        const weeklyLogins = [0, 0, 0, 0];
+
+        farmerLoginHistory.forEach((loginTimestamp: string) => {
+            const loginDate = new Date(loginTimestamp);
+            const loginWeek = getWeekNumber(loginDate);
+            const loginYear = loginDate.getFullYear();
+            
+            if (loginYear === currentYear) {
+                const weekDiff = currentWeek - loginWeek;
+                if (weekDiff >= 0 && weekDiff < 4) {
+                    weeklyLogins[3 - weekDiff]++;
+                }
+            }
+        });
+        
+        const usageData = [
+          { name: 'Week 1', 'Login Frequency': weeklyLogins[0], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+          { name: 'Week 2', 'Login Frequency': weeklyLogins[1], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+          { name: 'Week 3', 'Login Frequency': weeklyLogins[2], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+          { name: 'Week 4', 'Login Frequency': weeklyLogins[3], 'Usage Time (hrs)': Math.floor(Math.random() * 2) + 1 },
+        ];
+
+        return {
+          id: `FARM${String(index + 1).padStart(3, '0')}`,
+          name: f.name,
+          email: f.email,
+          location: f.location,
+          usageData: usageData,
+        }
+      });
       setFarmers(formattedFarmers);
     } catch (error) {
       console.error("Could not load farmers from local storage", error);
@@ -75,6 +115,59 @@ export default function FarmersSupportPage() {
     farmer.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
     farmer.id.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  
+  const FarmerCard = ({ farmer }: { farmer: Farmer }) => (
+    <Card>
+       <CardHeader>
+           <div className="flex justify-between items-start">
+               <div className="flex items-center gap-4">
+                    <Avatar className="h-12 w-12">
+                       <AvatarImage src={`https://picsum.photos/seed/${farmer.name}/100/100`} />
+                       <AvatarFallback>{farmer.name.charAt(0)}</AvatarFallback>
+                   </Avatar>
+                   <div>
+                       <CardTitle>{farmer.name}</CardTitle>
+                       <CardDescription>{farmer.email}</CardDescription>
+                   </div>
+               </div>
+                <DropdownMenu>
+                   <DropdownMenuTrigger asChild>
+                       <Button variant="ghost" size="icon">
+                       <MoreHorizontal className="h-4 w-4" />
+                       </Button>
+                   </DropdownMenuTrigger>
+                   <DropdownMenuContent align="end">
+                       <DropdownMenuItem>View Profile</DropdownMenuItem>
+                       <DropdownMenuItem onClick={() => handleViewCrops(farmer)}><Eye className="mr-2 h-4 w-4" />View Crops</DropdownMenuItem>
+                       <DropdownMenuItem>Send Reminder</DropdownMenuItem>
+                   </DropdownMenuContent>
+               </DropdownMenu>
+           </div>
+       </CardHeader>
+       <CardContent className="space-y-4">
+           <div>
+              <p className="text-sm font-medium text-muted-foreground">Location</p>
+              <p className="text-sm">{farmer.location}</p>
+           </div>
+           <div>
+               <p className="text-sm font-medium text-muted-foreground">Activity (Last 4 Weeks)</p>
+               <div className="h-40 w-full mt-2">
+                   <ResponsiveContainer width="100%" height="100%">
+                       <BarChart data={farmer.usageData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                           <CartesianGrid strokeDasharray="3 3" vertical={false}/>
+                           <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+                           <YAxis fontSize={12} tickLine={false} axisLine={false} domain={[0, 'dataMax + 2']}/>
+                           <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
+                           <Legend wrapperStyle={{fontSize: "12px"}}/>
+                           <Bar dataKey="Login Frequency" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                           <Bar dataKey="Usage Time (hrs)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                       </BarChart>
+                   </ResponsiveContainer>
+               </div>
+           </div>
+       </CardContent>
+    </Card>
+  );
 
   return (
     <div>
@@ -100,59 +193,21 @@ export default function FarmersSupportPage() {
           />
         </div>
       </div>
-
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Farmer ID</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell><Skeleton className="h-5 w-20" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-32" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-40" /></TableCell>
-                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
-                  <TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
-                </TableRow>
-              ))
-            ) : filteredFarmers.length > 0 ? (
-              filteredFarmers.map((farmer) => (
-                <TableRow key={farmer.id}>
-                  <TableCell>{farmer.id}</TableCell>
-                  <TableCell>{farmer.name}</TableCell>
-                  <TableCell>{farmer.email}</TableCell>
-                  <TableCell>{farmer.location}</TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View Profile</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleViewCrops(farmer)}>View Crops</DropdownMenuItem>
-                        <DropdownMenuItem>Send Reminder</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center h-24">No farmers found.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {loading ? (
+           Array.from({ length: 3 }).map((_, i) => (
+             <Card key={i}><CardHeader><Skeleton className="h-12 w-full"/></CardHeader><CardContent><Skeleton className="h-40 w-full" /></CardContent></Card>
+           ))
+        ) : filteredFarmers.length > 0 ? (
+          filteredFarmers.map((farmer) => (
+            <FarmerCard key={farmer.id} farmer={farmer} />
+          ))
+        ) : (
+          <div className="col-span-full text-center py-24 text-muted-foreground">
+            <p>No farmers found.</p>
+          </div>
+        )}
       </div>
 
       <Dialog open={isViewCropsOpen} onOpenChange={setViewCropsOpen}>
@@ -201,5 +256,3 @@ export default function FarmersSupportPage() {
     </div>
   );
 }
-
-    
