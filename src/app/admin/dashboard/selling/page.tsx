@@ -30,6 +30,9 @@ type Product = {
   buyer?: string;
 };
 
+const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
+
+
 export default function SellingPage() {
   const { toast } = useToast();
   const [filter, setFilter] = useState('');
@@ -106,12 +109,23 @@ export default function SellingPage() {
     );
   }, [soldProducts, filter]);
 
-  const ProductCard = ({ product }: { product: Product }) => (
+  const ProductCard = ({ product }: { product: Product }) => {
+    let imageUrl = product.imageUrl;
+    try {
+      const url = new URL(product.imageUrl);
+      if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+        imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+      }
+    } catch (e) {
+      imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+    }
+
+    return (
     <Card className="flex flex-col">
       <CardHeader className="p-0">
         <div className="relative h-48 w-full">
           <Image 
-            src={product.imageUrl} 
+            src={imageUrl} 
             alt={product.name} 
             fill 
             className="object-cover rounded-t-lg"
@@ -152,7 +166,8 @@ export default function SellingPage() {
         </DropdownMenu>
       </CardFooter>
     </Card>
-  );
+    )
+  };
 
   return (
     <div>
