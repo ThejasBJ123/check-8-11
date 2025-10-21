@@ -380,7 +380,7 @@ export default function BuyingPage() {
           <DialogHeader>
             <DialogTitle>Confirm Purchase</DialogTitle>
             <DialogDescription>
-              Are you sure you want to buy {selectedProduct?.name} for ₹{selectedProduct?.price.replace(/₹/g, '')}?
+              Are you sure you want to buy {selectedProduct?.name} for {selectedProduct?.price}? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
