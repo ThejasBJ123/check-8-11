@@ -2,14 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import { Users, TestTube2, Coins, UserPlus, FileText } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
+import { Users, TestTube2, Coins, UserPlus, FileText, ShoppingBag } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import Image from 'next/image';
+import { Badge } from '@/components/ui/badge';
 
 type Farmer = { name: string; email: string; location: string };
 type SoilTest = { farmerName: string; date: string; ph: number };
-type Sale = { farmerName: string; crop: string; price: string };
+type Sale = { id: string; farmerName: string; crop: string; price: string; status: 'Available' | 'Sold'; imageUrl: string; };
 
 export default function AgentDashboardPage() {
   const [farmerCount, setFarmerCount] = useState(0);
@@ -17,6 +19,7 @@ export default function AgentDashboardPage() {
   const [salesCount, setSalesCount] = useState(0);
   const [recentFarmers, setRecentFarmers] = useState<Farmer[]>([]);
   const [recentSoilTests, setRecentSoilTests] = useState<SoilTest[]>([]);
+  const [recentSales, setRecentSales] = useState<Sale[]>([]);
 
   useEffect(() => {
     // Fetch and process data from localStorage
@@ -32,6 +35,7 @@ export default function AgentDashboardPage() {
       // Get last 3 of each for display
       setRecentFarmers(farmersData.slice(-3).reverse());
       setRecentSoilTests(soilTestsData.slice(-3).reverse());
+      setRecentSales(salesData.slice(-3).reverse());
 
     } catch (error) {
       console.error("Failed to load dashboard data from localStorage", error);
@@ -67,7 +71,7 @@ export default function AgentDashboardPage() {
         ))}
       </div>
       
-      <div className="mt-8 grid gap-8 md:grid-cols-2">
+      <div className="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>New Farmers</CardTitle>
@@ -124,6 +128,49 @@ export default function AgentDashboardPage() {
                 </div>
             )}
           </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent Sales Activity</CardTitle>
+            <CardDescription>Latest crops listed for sale.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {recentSales.length > 0 ? (
+              <div className="space-y-4">
+                {recentSales.map((sale) => (
+                  <div key={sale.id} className="flex items-center gap-4">
+                    <Image
+                      src={sale.imageUrl}
+                      alt={sale.crop}
+                      width={48}
+                      height={48}
+                      className="rounded-md object-cover h-12 w-12"
+                      data-ai-hint="crop photo"
+                    />
+                    <div>
+                      <p className="font-medium">{sale.crop}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {sale.price} by {sale.farmerName}
+                      </p>
+                    </div>
+                    <Badge variant={sale.status === 'Sold' ? 'secondary' : 'default'} className="ml-auto">
+                      {sale.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
+                <ShoppingBag className="h-10 w-10 mb-2" />
+                <p>No sales have been listed yet.</p>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/agent/dashboard/selling-buying">View Marketplace</Link>
+            </Button>
+          </CardFooter>
         </Card>
       </div>
     </div>
