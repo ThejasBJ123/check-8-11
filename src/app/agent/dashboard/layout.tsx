@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardLayout, type NavItem } from '@/components/layout/DashboardLayout';
+import { LanguageProvider } from '@/contexts/LanguageContext';
 import { LayoutDashboard, Users, TestTube2, Coins, Download, Settings, MessageSquare } from 'lucide-react';
 
 const navItems: NavItem[] = [
@@ -13,7 +14,7 @@ const navItems: NavItem[] = [
   { href: '/agent/dashboard/profile', label: 'Profile', icon: Settings },
 ];
 
-export default function AgentDashboardLayout({
+function AgentDashboardLayoutContent({
   children,
 }: {
   children: React.ReactNode;
@@ -22,5 +23,17 @@ export default function AgentDashboardLayout({
     <DashboardLayout navItems={navItems} userRole="Agent">
       {children}
     </DashboardLayout>
+  );
+}
+
+export default function AgentDashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <LanguageProvider>
+      <AgentDashboardLayoutContent>{children}</AgentDashboardLayoutContent>
+    </LanguageProvider>
   );
 }

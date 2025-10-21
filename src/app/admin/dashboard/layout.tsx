@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardLayout, type NavItem } from '@/components/layout/DashboardLayout';
+import { LanguageProvider } from '@/contexts/LanguageContext';
 import { Home, Users, UserCog, MessageSquare, CreditCard, ShoppingCart, Settings } from 'lucide-react';
 
 const navItems: NavItem[] = [
@@ -13,7 +14,7 @@ const navItems: NavItem[] = [
   { href: '/admin/dashboard/profile', label: 'Profile', icon: Settings },
 ];
 
-export default function AdminDashboardLayout({
+function AdminDashboardLayoutContent({
   children,
 }: {
   children: React.ReactNode;
@@ -22,5 +23,17 @@ export default function AdminDashboardLayout({
     <DashboardLayout navItems={navItems} userRole="Admin">
       {children}
     </DashboardLayout>
+  );
+}
+
+export default function AdminDashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <LanguageProvider>
+      <AdminDashboardLayoutContent>{children}</AdminDashboardLayoutContent>
+    </LanguageProvider>
   );
 }
