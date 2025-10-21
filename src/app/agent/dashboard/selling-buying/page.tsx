@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, PlusCircle, Filter, ShoppingCart, MoreHorizontal } from 'lucide-react';
+import { Download, PlusCircle, Filter, ShoppingCart, MoreHorizontal, Undo } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -42,6 +42,7 @@ export default function SellingBuyingPage() {
   const [isConfirmOpen, setConfirmOpen] = useState(false);
   
   const loadProducts = () => {
+    setLoading(true);
     try {
       const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
       
@@ -85,8 +86,7 @@ export default function SellingBuyingPage() {
             localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
 
             // Move product from available to sold
-            setAvailableProducts(prev => prev.filter(p => p.id !== selectedProduct.id));
-            setSoldProducts(prev => [{...selectedProduct, status: 'Sold'}, ...prev]);
+            loadProducts();
 
             toast({
                 title: 'Purchase Confirmed',
@@ -111,9 +111,8 @@ export default function SellingBuyingPage() {
             sale.id === productToUndo.id ? { ...sale, status: 'Available' } : sale
         );
         localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
-
-        setSoldProducts(prev => prev.filter(p => p.id !== productToUndo.id));
-        setAvailableProducts(prev => [{...productToUndo, status: 'Available'}, ...prev]);
+        
+        loadProducts();
 
         toast({
             title: 'Sale Undone',
@@ -133,6 +132,12 @@ export default function SellingBuyingPage() {
       product.name.toLowerCase().includes(filter.toLowerCase())
     );
   }, [availableProducts, filter]);
+  
+  const filteredSoldProducts = useMemo(() => {
+    return soldProducts.filter((product) =>
+      product.name.toLowerCase().includes(filter.toLowerCase())
+    );
+  }, [soldProducts, filter]);
 
   const ProductCard = ({ product, isSold = false }: { product: Product, isSold?: boolean }) => (
     <Card className="flex flex-col">
@@ -161,11 +166,12 @@ export default function SellingBuyingPage() {
                 <DropdownMenuTrigger asChild>
                     <Button variant="secondary" className="w-full">
                         <MoreHorizontal className="mr-2 h-4 w-4" />
-                        Managed
+                        Manage
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={() => handleUndoSale(product)}>
+                        <Undo className="mr-2 h-4 w-4" />
                         Undo Sale
                     </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -173,7 +179,7 @@ export default function SellingBuyingPage() {
         ) : (
             <Button className="w-full" onClick={() => handleBuyClick(product)}>
                 <ShoppingCart className="mr-2 h-4 w-4" />
-                Manage
+                Buy Now
             </Button>
         )}
       </CardFooter>
@@ -226,33 +232,37 @@ export default function SellingBuyingPage() {
           />
         </div>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {loading ? (
-             Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i}>
-                    <CardHeader className="p-0">
-                        <Skeleton className="h-48 w-full rounded-t-lg" />
-                    </CardHeader>
-                    <CardContent className="p-4">
-                        <Skeleton className="h-6 w-3/4 mb-2" />
-                        <Skeleton className="h-4 w-1/2 mb-4" />
-                        <Skeleton className="h-8 w-1/3" />
-                    </CardContent>
-                    <CardFooter className="p-4 pt-0">
-                        <Skeleton className="h-10 w-full" />
-                    </CardFooter>
-                </Card>
+      
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight">Available for Sale</h2>
+        <Separator className="my-4"/>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {loading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                    <Card key={i}>
+                        <CardHeader className="p-0">
+                            <Skeleton className="h-48 w-full rounded-t-lg" />
+                        </CardHeader>
+                        <CardContent className="p-4">
+                            <Skeleton className="h-6 w-3/4 mb-2" />
+                            <Skeleton className="h-4 w-1/2 mb-4" />
+                            <Skeleton className="h-8 w-1/3" />
+                        </CardContent>
+                        <CardFooter className="p-4 pt-0">
+                            <Skeleton className="h-10 w-full" />
+                        </CardFooter>
+                    </Card>
+                ))
+            ) : filteredProducts.length > 0 ? (
+            filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
             ))
-        ) : filteredProducts.length > 0 ? (
-          filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))
-        ) : (
-          <div className="col-span-full text-center py-24 text-muted-foreground">
-            No products currently available for sale.
-          </div>
-        )}
+            ) : (
+            <div className="col-span-full text-center py-24 text-muted-foreground">
+                No products currently available for sale.
+            </div>
+            )}
+        </div>
       </div>
 
       {soldProducts.length > 0 && (
@@ -260,7 +270,14 @@ export default function SellingBuyingPage() {
             <h2 className="text-2xl font-bold tracking-tight">Recently Sold</h2>
             <Separator className="my-4"/>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {soldProducts.map((product) => (
+                 {loading ? (
+                    Array.from({ length: 2 }).map((_, i) => (
+                       <Card key={i}>
+                            <CardHeader className="p-0"><Skeleton className="h-48 w-full rounded-t-lg" /></CardHeader>
+                            <CardContent className="p-4"><Skeleton className="h-4 w-full" /></CardContent>
+                       </Card>
+                    ))
+                ) : filteredSoldProducts.map((product) => (
                     <ProductCard key={product.id} product={product} isSold={true} />
                 ))}
             </div>
@@ -271,21 +288,16 @@ export default function SellingBuyingPage() {
        <Dialog open={isConfirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Manage Listing</DialogTitle>
+            <DialogTitle>Confirm Purchase</DialogTitle>
             <DialogDescription>
-              As an agent, you can view listing details or take actions on behalf of the farmer.
+              Are you sure you want to buy {selectedProduct?.name} for {selectedProduct?.price}? This action will mark the item as sold for the seller.
             </DialogDescription>
           </DialogHeader>
-           <div className="py-4">
-            <p><strong>Product:</strong> {selectedProduct?.name}</p>
-            <p><strong>Seller:</strong> {selectedProduct?.seller}</p>
-            <p><strong>Price:</strong> ₹{selectedProduct?.price.replace(/₹/g, '')}</p>
-          </div>
           <DialogFooter>
             <DialogClose asChild>
                 <Button variant="outline">Cancel</Button>
             </DialogClose>
-            <Button onClick={handleConfirmPurchase}>Mark as Sold</Button>
+            <Button onClick={handleConfirmPurchase}>Confirm Purchase</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

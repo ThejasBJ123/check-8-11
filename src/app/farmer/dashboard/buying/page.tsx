@@ -43,8 +43,9 @@ export default function BuyingPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
   
-  useEffect(() => {
+  const loadProducts = () => {
     if (!user) return;
+    setLoading(true);
     try {
       const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
       const otherFarmersSales = allSales.filter(
@@ -67,6 +68,10 @@ export default function BuyingPage() {
     } finally {
         setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    loadProducts();
   }, [user, toast]);
 
   const handleDownloadHistory = () => {
@@ -82,12 +87,31 @@ export default function BuyingPage() {
   };
   
   const handleConfirmPurchase = () => {
-    if (selectedProduct) {
+    if (!selectedProduct) return;
+    
+    try {
+        const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+        const updatedSales = allSales.map((sale: any) => 
+            sale.id === selectedProduct.id ? { ...sale, status: 'Sold' } : sale
+        );
+        localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
+        
+        // Remove bought product from the view
+        setProducts(prev => prev.filter(p => p.id !== selectedProduct.id));
+
         toast({
             title: 'Purchase Successful',
             description: `You have successfully purchased ${selectedProduct.name}.`,
         });
+
+    } catch (error) {
+        toast({
+            title: 'Purchase Failed',
+            description: 'Could not complete the purchase.',
+            variant: 'destructive',
+        });
     }
+
     setConfirmOpen(false);
     setSelectedProduct(null);
   };

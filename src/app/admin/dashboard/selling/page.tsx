@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, PlusCircle, Filter, MoreHorizontal, ShoppingCart } from 'lucide-react';
+import { Download, PlusCircle, Filter, MoreHorizontal, ShoppingCart, Undo } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -50,7 +50,7 @@ export default function SellingPage() {
         price: sale.price,
         imageUrl: sale.imageUrl,
         status: sale.status,
-        buyer: sale.status === 'Sold' ? 'Agent/Admin' : 'N/A', // Simplified buyer logic
+        buyer: sale.status === 'Sold' ? 'Agent/Farmer' : 'N/A', // Simplified buyer logic
       }));
 
       setAvailableProducts(formattedProducts.filter((p: Product) => p.status === 'Available'));
@@ -143,7 +143,10 @@ export default function SellingPage() {
                 {product.status === 'Available' ? (
                 <DropdownMenuItem onClick={() => handleUpdateStatus(product.id, 'Sold')}>Mark as Sold</DropdownMenuItem>
                 ) : (
-                <DropdownMenuItem onClick={() => handleUpdateStatus(product.id, 'Available')}>Mark as Available</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleUpdateStatus(product.id, 'Available')}>
+                  <Undo className="mr-2 h-4 w-4" />
+                  Mark as Available
+                </DropdownMenuItem>
                 )}
             </DropdownMenuContent>
         </DropdownMenu>
@@ -202,21 +205,25 @@ export default function SellingPage() {
         </div>
       </div>
 
-      {soldProducts.length > 0 && (
-          <div className="mt-12">
-            <h2 className="text-2xl font-bold tracking-tight">Recently Sold</h2>
-            <Separator className="my-4"/>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {loading ? (
-                    Array.from({ length: 2 }).map((_, i) => (
-                        <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>
-                    ))
-                ) : filteredSoldProducts.map((product) => (
-                    <ProductCard key={product.id} product={product}/>
-                ))}
-            </div>
-          </div>
-      )}
+      <div className="mt-12">
+        <h2 className="text-2xl font-bold tracking-tight">Sold Items</h2>
+        <Separator className="my-4"/>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {loading ? (
+                Array.from({ length: 2 }).map((_, i) => (
+                    <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>
+                ))
+            ) : filteredSoldProducts.length > 0 ? (
+            filteredSoldProducts.map((product) => (
+                <ProductCard key={product.id} product={product}/>
+            ))
+            ) : (
+                 <div className="col-span-full text-center py-24 text-muted-foreground">
+                    No products have been sold yet.
+                </div>
+            )}
+        </div>
+      </div>
     </div>
   );
 }
