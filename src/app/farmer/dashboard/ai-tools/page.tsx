@@ -1,16 +1,18 @@
 'use client';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, BrainCircuit } from "lucide-react";
+import { Loader2, BrainCircuit, UploadCloud, File, Video, Image as ImageIcon, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { cropRecommendation } from "@/ai/flows/crop-recommendation-flow";
 import { smartFarmingSuggestions } from "@/ai/flows/smart-farming-suggestions-flow";
 import { soilHealthAdvice } from "@/ai/flows/soil-health-advice-flow";
+import { diagnoseMedia } from "@/ai/flows/diagnose-media-flow";
+import type { DiagnoseMediaOutput } from "@/ai/schemas";
 
 type Suggestion = {
   id: string;
@@ -46,6 +48,14 @@ export default function AIToolsPage() {
 
   // State for Agent Suggestions
   const [agentSuggestions, setAgentSuggestions] = useState<Suggestion[]>([]);
+
+  // State for Media Analysis
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
+  const [mediaPreview, setMediaPreview] = useState<string | null>(null);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaResult, setMediaResult] = useState<DiagnoseMediaOutput | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (user?.name) {
@@ -107,6 +117,57 @@ export default function AIToolsPage() {
       setSoilHealthLoading(false);
     }
   };
+
+  const handleFileChange = (file: File) => {
+    if (!file) return;
+    setMediaFile(file);
+    setMediaResult(null);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setMediaPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      handleFileChange(files[0]);
+    }
+  };
+  
+  const handleMediaAnalysis = async () => {
+    if (!mediaPreview) return;
+    setMediaLoading(true);
+    setMediaResult(null);
+    try {
+      const result = await diagnoseMedia({ mediaDataUri: mediaPreview });
+      setMediaResult(result);
+    } catch (error) {
+      toast({ title: "Error", description: "Could not analyze the media.", variant: "destructive" });
+    } finally {
+      setMediaLoading(false);
+    }
+  };
+
+  const clearMedia = () => {
+    setMediaFile(null);
+    setMediaPreview(null);
+    setMediaResult(null);
+  };
+
 
   return (
     <div>
@@ -240,6 +301,62 @@ export default function AIToolsPage() {
             )}
           </CardContent>
         </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Media Analysis</CardTitle>
+            <CardDescription>Upload an image or video to get AI-powered analysis.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div
+                className={`relative flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragging ? 'border-primary bg-accent' : 'border-muted-foreground/30'}`}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  className="hidden"
+                  accept="image/*,video/*"
+                  onChange={(e) => e.target.files && handleFileChange(e.target.files[0])}
+                />
+                {!mediaPreview ? (
+                  <div className="text-center text-muted-foreground">
+                    <UploadCloud className="w-12 h-12 mx-auto" />
+                    <p className="mt-2">Drag & drop an image or video, or click to select a file.</p>
+                  </div>
+                ) : (
+                  <div className="relative w-full h-full">
+                    {mediaFile?.type.startsWith('image/') ? (
+                      <img src={mediaPreview} alt="Preview" className="max-h-60 w-full object-contain rounded-md" />
+                    ) : (
+                      <video src={mediaPreview} controls className="max-h-60 w-full object-contain rounded-md" />
+                    )}
+                     <Button variant="destructive" size="icon" className="absolute -top-2 -right-2 rounded-full h-7 w-7" onClick={(e) => { e.stopPropagation(); clearMedia();}}>
+                        <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-col">
+                <Button onClick={handleMediaAnalysis} disabled={!mediaPreview || mediaLoading} className="mb-4">
+                  {mediaLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Analyze Media'}
+                </Button>
+                {mediaLoading && <p className="text-muted-foreground text-sm text-center">AI analysis in progress...</p>}
+                {mediaResult && (
+                  <div className="mt-4 rounded-md border bg-muted p-4 space-y-2">
+                    <h4 className="font-semibold">Analysis Results:</h4>
+                    <p><strong>Description:</strong> {mediaResult.description}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
       </div>
     </div>
   );

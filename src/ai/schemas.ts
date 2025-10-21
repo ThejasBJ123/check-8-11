@@ -126,6 +126,22 @@ export const DiagnosePlantOutputSchema = z.object({
 });
 export type DiagnosePlantOutput = z.infer<typeof DiagnosePlantOutputSchema>;
 
+// Schema for Media Analysis
+export const DiagnoseMediaInputSchema = z.object({
+  mediaDataUri: z
+    .string()
+    .describe(
+      "An image or video file, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
+});
+export type DiagnoseMediaInput = z.infer<typeof DiagnoseMediaInputSchema>;
+
+export const DiagnoseMediaOutputSchema = z.object({
+    description: z.string().describe('A general description of the contents of the image or video, focusing on agricultural elements.'),
+});
+export type DiagnoseMediaOutput = z.infer<typeof DiagnoseMediaOutputSchema>;
+
+
 // Schema for Crop Suggestion from Soil Data
 export const CropSuggestionFromSoilInputSchema = z.object({
   nitrogenLevel: z.number().describe('The nitrogen level in the soil (e.g., in kg/ha).'),
