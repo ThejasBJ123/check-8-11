@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Download, Filter, ShoppingCart, Image as ImageIcon, ShoppingBag } from 'lucide-react';
+import { Download, Filter, ShoppingCart, Image as ImageIcon, ShoppingBag, MoreHorizontal, Trash2, Undo } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -21,6 +21,8 @@ import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+
 
 type Product = {
   id: string;
@@ -31,6 +33,7 @@ type Product = {
   imageUrl: string;
   status: 'Available' | 'Sold';
   buyer?: string;
+  purchaseStatus?: 'active' | 'removed';
 };
 
 const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
@@ -42,6 +45,7 @@ export default function BuyingPage() {
   const [filter, setFilter] = useState('');
   const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
   const [purchasedProducts, setPurchasedProducts] = useState<Product[]>([]);
+  const [removedPurchases, setRemovedPurchases] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
@@ -50,12 +54,13 @@ export default function BuyingPage() {
     if (!user) return;
     setLoading(true);
     try {
-      const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+      const allSales: Product[] = JSON.parse(localStorage.getItem('agri-sales') || '[]');
       
       const available: Product[] = [];
       const purchased: Product[] = [];
+      const removed: Product[] = [];
 
-      allSales.forEach((sale: any) => {
+      allSales.forEach((sale) => {
         const formattedProduct: Product = {
             id: sale.id,
             name: sale.crop,
@@ -65,17 +70,23 @@ export default function BuyingPage() {
             imageUrl: sale.imageUrl,
             status: sale.status,
             buyer: sale.buyer,
+            purchaseStatus: sale.purchaseStatus || 'active',
         };
 
         if (sale.status === 'Available' && sale.farmerName !== user.name) {
           available.push(formattedProduct);
         } else if (sale.status === 'Sold' && sale.buyer === user.name) {
-          purchased.push(formattedProduct);
+          if (sale.purchaseStatus === 'removed') {
+            removed.push(formattedProduct);
+          } else {
+            purchased.push(formattedProduct);
+          }
         }
       });
       
       setAvailableProducts(available);
       setPurchasedProducts(purchased.reverse());
+      setRemovedPurchases(removed.reverse());
 
     } catch (error) {
       console.error("Could not load sales data from local storage", error);
@@ -109,11 +120,10 @@ export default function BuyingPage() {
     try {
         const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
         const updatedSales = allSales.map((sale: any) => 
-            sale.id === selectedProduct.id ? { ...sale, status: 'Sold', buyer: user.name } : sale
+            sale.id === selectedProduct.id ? { ...sale, status: 'Sold', buyer: user.name, purchaseStatus: 'active' } : sale
         );
         localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
         
-        // Reload all products to update both lists
         loadProducts();
 
         toast({
@@ -133,6 +143,23 @@ export default function BuyingPage() {
     setSelectedProduct(null);
   };
 
+  const updatePurchaseStatus = (productId: string, status: 'active' | 'removed') => {
+    try {
+        let allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+        allSales = allSales.map((sale: Product) => 
+            sale.id === productId ? { ...sale, purchaseStatus: status } : sale
+        );
+        localStorage.setItem('agri-sales', JSON.stringify(allSales));
+        loadProducts();
+        toast({
+            title: status === 'removed' ? 'Purchase Removed' : 'Purchase Restored',
+            description: `The item has been ${status}.`,
+        });
+    } catch(error) {
+        toast({ title: 'Error', description: 'Could not update purchase status.', variant: 'destructive' });
+    }
+  };
+
   const filteredProducts = useMemo(() => {
     return availableProducts.filter((product) =>
       product.name.toLowerCase().includes(filter.toLowerCase())
@@ -144,6 +171,12 @@ export default function BuyingPage() {
       product.name.toLowerCase().includes(filter.toLowerCase())
     );
   }, [purchasedProducts, filter]);
+
+  const filteredRemovedPurchases = useMemo(() => {
+    return removedPurchases.filter((product) =>
+      product.name.toLowerCase().includes(filter.toLowerCase())
+    );
+  }, [removedPurchases, filter]);
 
   return (
     <div>
@@ -275,8 +308,20 @@ export default function BuyingPage() {
                                 <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
                                 <p className="text-xl font-semibold mt-2">{product.price}</p>
                             </CardContent>
-                            <CardFooter className="p-4 pt-0">
-                                <Button variant="secondary" className="w-full" disabled>Purchased</Button>
+                             <CardFooter className="p-4 pt-0">
+                                <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="secondary" className="w-full">
+                                        <MoreHorizontal className="mr-2 h-4 w-4" /> Manage
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem onClick={() => updatePurchaseStatus(product.id, 'removed')} className="text-destructive">
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        Remove from History
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                                </DropdownMenu>
                             </CardFooter>
                         </Card>
                     )
@@ -289,6 +334,45 @@ export default function BuyingPage() {
             )}
         </div>
       </div>
+       {filteredRemovedPurchases.length > 0 && (
+         <div className="mt-12">
+            <h2 className="text-2xl font-bold tracking-tight">Removed Purchases</h2>
+            <Separator className="my-4"/>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {filteredRemovedPurchases.map((product) => {
+                    let imageUrl = product.imageUrl;
+                    try {
+                        const url = new URL(product.imageUrl);
+                        if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+                            imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+                        }
+                    } catch (e) {
+                        imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+                    }
+                    return(
+                        <Card key={product.id} className="flex flex-col opacity-70">
+                            <CardHeader className="p-0">
+                                <div className="relative h-48 w-full">
+                                <Image src={imageUrl} alt={product.name} fill className="object-cover rounded-t-lg" data-ai-hint="product photo" />
+                                <Badge className="absolute top-2 right-2" variant="destructive">Removed</Badge>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-4 flex-grow">
+                                <h3 className="text-lg font-bold">{product.name}</h3>
+                                <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
+                                <p className="text-xl font-semibold mt-2">{product.price}</p>
+                            </CardContent>
+                            <CardFooter className="p-4 pt-0">
+                                <Button variant="outline" className="w-full" onClick={() => updatePurchaseStatus(product.id, 'active')}>
+                                    <Undo className="mr-2 h-4 w-4" /> Restore
+                                </Button>
+                            </CardFooter>
+                        </Card>
+                    )
+                })}
+            </div>
+         </div>
+      )}
 
       {/* Confirmation Dialog */}
        <Dialog open={isConfirmOpen} onOpenChange={setConfirmOpen}>
