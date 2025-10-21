@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Download, Filter, ShoppingCart, Image as ImageIcon } from 'lucide-react';
+import { Download, Filter, ShoppingCart, Image as ImageIcon, ShoppingBag } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -16,10 +16,11 @@ import {
   DialogTrigger,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Separator } from '@/components/ui/separator';
 
 type Product = {
   id: string;
@@ -29,6 +30,7 @@ type Product = {
   price: string;
   imageUrl: string;
   status: 'Available' | 'Sold';
+  buyer?: string;
 };
 
 const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
@@ -38,7 +40,8 @@ export default function BuyingPage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [filter, setFilter] = useState('');
-  const [products, setProducts] = useState<Product[]>([]);
+  const [availableProducts, setAvailableProducts] = useState<Product[]>([]);
+  const [purchasedProducts, setPurchasedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
@@ -48,20 +51,32 @@ export default function BuyingPage() {
     setLoading(true);
     try {
       const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
-      const otherFarmersSales = allSales.filter(
-        (sale: any) => sale.farmerName !== user.name && sale.status === 'Available'
-      );
       
-      const formattedProducts = otherFarmersSales.map((sale: any) => ({
-        id: sale.id,
-        name: sale.crop,
-        seller: sale.farmerName,
-        quantity: sale.quantity,
-        price: sale.price,
-        imageUrl: sale.imageUrl,
-        status: sale.status,
-      }));
-      setProducts(formattedProducts);
+      const available: Product[] = [];
+      const purchased: Product[] = [];
+
+      allSales.forEach((sale: any) => {
+        const formattedProduct: Product = {
+            id: sale.id,
+            name: sale.crop,
+            seller: sale.farmerName,
+            quantity: sale.quantity,
+            price: sale.price,
+            imageUrl: sale.imageUrl,
+            status: sale.status,
+            buyer: sale.buyer,
+        };
+
+        if (sale.status === 'Available' && sale.farmerName !== user.name) {
+          available.push(formattedProduct);
+        } else if (sale.status === 'Sold' && sale.buyer === user.name) {
+          purchased.push(formattedProduct);
+        }
+      });
+      
+      setAvailableProducts(available);
+      setPurchasedProducts(purchased.reverse());
+
     } catch (error) {
       console.error("Could not load sales data from local storage", error);
       toast({ title: 'Error', description: 'Could not load products.', variant: 'destructive'});
@@ -71,7 +86,9 @@ export default function BuyingPage() {
   }
 
   useEffect(() => {
-    loadProducts();
+    if(user) {
+        loadProducts();
+    }
   }, [user, toast]);
 
   const handleDownloadHistory = () => {
@@ -87,17 +104,17 @@ export default function BuyingPage() {
   };
   
   const handleConfirmPurchase = () => {
-    if (!selectedProduct) return;
+    if (!selectedProduct || !user) return;
     
     try {
         const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
         const updatedSales = allSales.map((sale: any) => 
-            sale.id === selectedProduct.id ? { ...sale, status: 'Sold' } : sale
+            sale.id === selectedProduct.id ? { ...sale, status: 'Sold', buyer: user.name } : sale
         );
         localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
         
-        // Remove bought product from the view
-        setProducts(prev => prev.filter(p => p.id !== selectedProduct.id));
+        // Reload all products to update both lists
+        loadProducts();
 
         toast({
             title: 'Purchase Successful',
@@ -117,10 +134,16 @@ export default function BuyingPage() {
   };
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) =>
+    return availableProducts.filter((product) =>
       product.name.toLowerCase().includes(filter.toLowerCase())
     );
-  }, [products, filter]);
+  }, [availableProducts, filter]);
+  
+  const filteredPurchasedProducts = useMemo(() => {
+    return purchasedProducts.filter((product) =>
+      product.name.toLowerCase().includes(filter.toLowerCase())
+    );
+  }, [purchasedProducts, filter]);
 
   return (
     <div>
@@ -153,69 +176,118 @@ export default function BuyingPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        {loading ? (
-             Array.from({ length: 4 }).map((_, i) => (
-                <Card key={i}>
-                    <CardHeader className="p-0">
-                        <Skeleton className="h-48 w-full rounded-t-lg" />
-                    </CardHeader>
-                    <CardContent className="p-4">
-                        <Skeleton className="h-6 w-3/4 mb-2" />
-                        <Skeleton className="h-4 w-1/2 mb-4" />
-                        <Skeleton className="h-8 w-1/3" />
-                    </CardContent>
-                    <CardFooter className="p-4 pt-0">
-                        <Skeleton className="h-10 w-full" />
-                    </CardFooter>
-                </Card>
-            ))
-        ) : filteredProducts.length > 0 ? (
-          filteredProducts.map((product) => {
-            let imageUrl = product.imageUrl;
-            try {
-              const url = new URL(product.imageUrl);
-              if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight">Available For Sale</h2>
+        <Separator className="my-4"/>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {loading ? (
+                Array.from({ length: 4 }).map((_, i) => (
+                    <Card key={i}>
+                        <CardHeader className="p-0">
+                            <Skeleton className="h-48 w-full rounded-t-lg" />
+                        </CardHeader>
+                        <CardContent className="p-4">
+                            <Skeleton className="h-6 w-3/4 mb-2" />
+                            <Skeleton className="h-4 w-1/2 mb-4" />
+                            <Skeleton className="h-8 w-1/3" />
+                        </CardContent>
+                        <CardFooter className="p-4 pt-0">
+                            <Skeleton className="h-10 w-full" />
+                        </CardFooter>
+                    </Card>
+                ))
+            ) : filteredProducts.length > 0 ? (
+            filteredProducts.map((product) => {
+                let imageUrl = product.imageUrl;
+                try {
+                const url = new URL(product.imageUrl);
+                if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+                    imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+                }
+                } catch (e) {
                 imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
-              }
-            } catch (e) {
-              imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
-            }
-            
-            return(
-            <Card key={product.id} className="flex flex-col">
-              <CardHeader className="p-0">
-                <div className="relative h-48 w-full">
-                  <Image 
-                    src={imageUrl} 
-                    alt={product.name} 
-                    fill 
-                    className="object-cover rounded-t-lg"
-                    data-ai-hint="product photo"
-                  />
-                  <Badge className="absolute top-2 right-2" variant="secondary">
-                    {product.quantity} left
-                  </Badge>
+                }
+                
+                return(
+                <Card key={product.id} className="flex flex-col">
+                <CardHeader className="p-0">
+                    <div className="relative h-48 w-full">
+                    <Image 
+                        src={imageUrl} 
+                        alt={product.name} 
+                        fill 
+                        className="object-cover rounded-t-lg"
+                        data-ai-hint="product photo"
+                    />
+                    <Badge className="absolute top-2 right-2" variant="secondary">
+                        {product.quantity} left
+                    </Badge>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-4 flex-grow">
+                    <h3 className="text-lg font-bold">{product.name}</h3>
+                    <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
+                    <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
+                </CardContent>
+                <CardFooter className="p-4 pt-0">
+                    <Button className="w-full" onClick={() => handleBuyClick(product)}>
+                    <ShoppingCart className="mr-2 h-4 w-4" />
+                    Buy Now
+                    </Button>
+                </CardFooter>
+                </Card>
+                )})
+            ) : (
+            <div className="col-span-full text-center py-24 text-muted-foreground">
+                No products available for sale from other farmers.
+            </div>
+            )}
+        </div>
+      </div>
+
+      <div className="mt-12">
+        <h2 className="text-2xl font-bold tracking-tight">My Purchases</h2>
+        <Separator className="my-4"/>
+         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {loading ? (
+                 Array.from({ length: 2 }).map((_, i) => <Card key={i}><CardContent className="p-4"><Skeleton className="h-64 w-full" /></CardContent></Card>)
+            ) : filteredPurchasedProducts.length > 0 ? (
+                filteredPurchasedProducts.map((product) => {
+                    let imageUrl = product.imageUrl;
+                    try {
+                        const url = new URL(product.imageUrl);
+                        if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+                            imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+                        }
+                    } catch (e) {
+                        imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+                    }
+                    return(
+                        <Card key={product.id} className="flex flex-col">
+                            <CardHeader className="p-0">
+                                <div className="relative h-48 w-full">
+                                <Image src={imageUrl} alt={product.name} fill className="object-cover rounded-t-lg" data-ai-hint="product photo" />
+                                <Badge className="absolute top-2 right-2" variant="destructive">Purchased</Badge>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-4 flex-grow">
+                                <h3 className="text-lg font-bold">{product.name}</h3>
+                                <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
+                                <p className="text-xl font-semibold mt-2">{product.price}</p>
+                            </CardContent>
+                            <CardFooter className="p-4 pt-0">
+                                <Button variant="secondary" className="w-full" disabled>Purchased</Button>
+                            </CardFooter>
+                        </Card>
+                    )
+                })
+            ) : (
+                <div className="col-span-full text-center py-24 text-muted-foreground">
+                    <ShoppingBag className="mx-auto h-12 w-12" />
+                    <p className="mt-4">You have not purchased any items yet.</p>
                 </div>
-              </CardHeader>
-              <CardContent className="p-4 flex-grow">
-                <h3 className="text-lg font-bold">{product.name}</h3>
-                <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
-                <p className="text-xl font-semibold mt-2">₹{product.price.replace(/₹/g, '')}</p>
-              </CardContent>
-              <CardFooter className="p-4 pt-0">
-                <Button className="w-full" onClick={() => handleBuyClick(product)}>
-                  <ShoppingCart className="mr-2 h-4 w-4" />
-                  Buy Now
-                </Button>
-              </CardFooter>
-            </Card>
-            )})
-        ) : (
-          <div className="col-span-full text-center py-24 text-muted-foreground">
-            No products available for sale from other farmers.
-          </div>
-        )}
+            )}
+        </div>
       </div>
 
       {/* Confirmation Dialog */}
