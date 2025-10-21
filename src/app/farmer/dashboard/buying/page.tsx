@@ -31,6 +31,9 @@ type Product = {
   status: 'Available' | 'Sold';
 };
 
+const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
+
+
 export default function BuyingPage() {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -144,12 +147,23 @@ export default function BuyingPage() {
                 </Card>
             ))
         ) : filteredProducts.length > 0 ? (
-          filteredProducts.map((product) => (
+          filteredProducts.map((product) => {
+            let imageUrl = product.imageUrl;
+            try {
+              const url = new URL(product.imageUrl);
+              if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+                imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+              }
+            } catch (e) {
+              imageUrl = `https://picsum.photos/seed/${product.name.toLowerCase()}/400/300`;
+            }
+            
+            return(
             <Card key={product.id} className="flex flex-col">
               <CardHeader className="p-0">
                 <div className="relative h-48 w-full">
                   <Image 
-                    src={product.imageUrl} 
+                    src={imageUrl} 
                     alt={product.name} 
                     fill 
                     className="object-cover rounded-t-lg"
@@ -172,7 +186,7 @@ export default function BuyingPage() {
                 </Button>
               </CardFooter>
             </Card>
-          ))
+            )})
         ) : (
           <div className="col-span-full text-center py-24 text-muted-foreground">
             No products available for sale from other farmers.
