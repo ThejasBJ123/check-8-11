@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Download, Filter, ShoppingCart, Image as ImageIcon, ShoppingBag, MoreHorizontal, Trash2, Undo } from 'lucide-react';
+import { Download, Filter, ShoppingCart, Image as ImageIcon, ShoppingBag, MoreHorizontal, Trash2, Undo, Ban } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 
 type Product = {
@@ -34,6 +34,7 @@ type Product = {
   status: 'Available' | 'Sold';
   buyer?: string;
   purchaseStatus?: 'active' | 'removed';
+  purchaseDate?: string;
 };
 
 const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
@@ -49,6 +50,7 @@ export default function BuyingPage() {
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
+  const [isCancelConfirmOpen, setCancelConfirmOpen] = useState(false);
   
   const loadProducts = () => {
     if (!user) return;
@@ -63,17 +65,18 @@ export default function BuyingPage() {
       allSales.forEach((sale) => {
         const formattedProduct: Product = {
             id: sale.id,
-            name: sale.crop,
-            seller: sale.farmerName,
+            name: (sale as any).crop || sale.name, // Handle both 'crop' and 'name'
+            seller: sale.seller || (sale as any).farmerName,
             quantity: sale.quantity,
             price: sale.price,
             imageUrl: sale.imageUrl,
             status: sale.status,
             buyer: sale.buyer,
             purchaseStatus: sale.purchaseStatus || 'active',
+            purchaseDate: sale.purchaseDate,
         };
 
-        if (sale.status === 'Available' && sale.farmerName !== user.name) {
+        if (sale.status === 'Available' && (sale.seller || (sale as any).farmerName) !== user.name) {
           available.push(formattedProduct);
         } else if (sale.status === 'Sold' && sale.buyer === user.name) {
           if (sale.purchaseStatus === 'removed') {
@@ -100,7 +103,7 @@ export default function BuyingPage() {
     if(user) {
         loadProducts();
     }
-  }, [user, toast]);
+  }, [user]);
 
   const handleDownloadHistory = () => {
     toast({
@@ -120,7 +123,7 @@ export default function BuyingPage() {
     try {
         const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
         const updatedSales = allSales.map((sale: any) => 
-            sale.id === selectedProduct.id ? { ...sale, status: 'Sold', buyer: user.name, purchaseStatus: 'active' } : sale
+            sale.id === selectedProduct.id ? { ...sale, crop: selectedProduct.name, farmerName: selectedProduct.seller, status: 'Sold', buyer: user.name, purchaseStatus: 'active', purchaseDate: new Date().toISOString() } : sale
         );
         localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
         
@@ -142,6 +145,31 @@ export default function BuyingPage() {
     setConfirmOpen(false);
     setSelectedProduct(null);
   };
+
+  const handleCancelPurchaseClick = (product: Product) => {
+    setSelectedProduct(product);
+    setCancelConfirmOpen(true);
+  };
+  
+  const handleConfirmCancelPurchase = () => {
+    if (!selectedProduct) return;
+    try {
+        const allSales = JSON.parse(localStorage.getItem('agri-sales') || '[]');
+        const updatedSales = allSales.map((sale: any) => 
+            sale.id === selectedProduct.id ? { ...sale, status: 'Available', buyer: undefined, purchaseDate: undefined, purchaseStatus: undefined } : sale
+        );
+        localStorage.setItem('agri-sales', JSON.stringify(updatedSales));
+        loadProducts();
+        toast({
+            title: 'Purchase Canceled',
+            description: `Your purchase of ${selectedProduct.name} has been canceled.`,
+        });
+    } catch (error) {
+         toast({ title: 'Error', description: 'Could not cancel the purchase.', variant: 'destructive' });
+    }
+    setCancelConfirmOpen(false);
+    setSelectedProduct(null);
+  }
 
   const updatePurchaseStatus = (productId: string, status: 'active' | 'removed') => {
     try {
@@ -177,6 +205,14 @@ export default function BuyingPage() {
       product.name.toLowerCase().includes(filter.toLowerCase())
     );
   }, [removedPurchases, filter]);
+  
+  const canCancelPurchase = (purchaseDate?: string) => {
+    if (!purchaseDate) return false;
+    const fifteenDaysInMs = 15 * 24 * 60 * 60 * 1000;
+    const purchaseTime = new Date(purchaseDate).getTime();
+    const currentTime = new Date().getTime();
+    return (currentTime - purchaseTime) < fifteenDaysInMs;
+  };
 
   return (
     <div>
@@ -307,6 +343,7 @@ export default function BuyingPage() {
                                 <h3 className="text-lg font-bold">{product.name}</h3>
                                 <p className="text-sm text-muted-foreground">Sold by: {product.seller}</p>
                                 <p className="text-xl font-semibold mt-2">{product.price}</p>
+                                 {product.purchaseDate && <p className="text-xs text-muted-foreground mt-1">Purchased on: {new Date(product.purchaseDate).toLocaleDateString()}</p>}
                             </CardContent>
                              <CardFooter className="p-4 pt-0">
                                 <DropdownMenu>
@@ -316,7 +353,13 @@ export default function BuyingPage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
-                                    <DropdownMenuItem onClick={() => updatePurchaseStatus(product.id, 'removed')} className="text-destructive">
+                                    {canCancelPurchase(product.purchaseDate) && (
+                                      <DropdownMenuItem onClick={() => handleCancelPurchaseClick(product)} className="text-destructive">
+                                        <Ban className="mr-2 h-4 w-4" />
+                                        Cancel Purchase
+                                      </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuItem onClick={() => updatePurchaseStatus(product.id, 'removed')}>
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         Remove from History
                                     </DropdownMenuItem>
@@ -380,7 +423,7 @@ export default function BuyingPage() {
           <DialogHeader>
             <DialogTitle>Confirm Purchase</DialogTitle>
             <DialogDescription>
-              Are you sure you want to buy {selectedProduct?.name} for {selectedProduct?.price}? This action cannot be undone.
+              Are you sure you want to buy {selectedProduct?.name} for {selectedProduct?.price}?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -388,6 +431,24 @@ export default function BuyingPage() {
                 <Button variant="outline">Cancel</Button>
             </DialogClose>
             <Button onClick={handleConfirmPurchase}>Confirm Purchase</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+       {/* Cancel Purchase Confirmation Dialog */}
+       <Dialog open={isCancelConfirmOpen} onOpenChange={setCancelConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel Purchase</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to cancel the purchase of {selectedProduct?.name}? This will make the item available for sale again. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+                <Button variant="outline">Back</Button>
+            </DialogClose>
+            <Button variant="destructive" onClick={handleConfirmCancelPurchase}>Yes, Cancel Purchase</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
