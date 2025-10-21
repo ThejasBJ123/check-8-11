@@ -2,9 +2,17 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
 import { Logo } from './Logo';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -27,6 +35,14 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
+              <SheetHeader>
+                <VisuallyHidden>
+                  <SheetTitle>Main Menu</SheetTitle>
+                  <SheetDescription>
+                    Navigation links for the AgriGenius AI website.
+                  </SheetDescription>
+                </VisuallyHidden>
+              </SheetHeader>
               <div className="flex flex-col gap-6 pt-6">
                 <Logo />
                 <nav className="flex flex-col gap-4">
@@ -41,12 +57,12 @@ export function Header() {
                   ))}
                 </nav>
                 <div className="flex flex-col gap-2">
-                    <Button asChild variant="outline">
-                        <Link href="/login">Login</Link>
-                    </Button>
-                    <Button asChild>
-                        <Link href="/register">Register</Link>
-                    </Button>
+                  <Button asChild variant="outline">
+                    <Link href="/login">Login</Link>
+                  </Button>
+                  <Button asChild>
+                    <Link href="/register">Register</Link>
+                  </Button>
                 </div>
               </div>
             </SheetContent>
