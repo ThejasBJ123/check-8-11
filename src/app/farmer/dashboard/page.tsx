@@ -92,6 +92,9 @@ const weatherIconMap: Record<WeatherCondition, React.ElementType> = {
     Snowy: Snowflake,
 };
 
+const ALLOWED_IMAGE_DOMAINS = ['picsum.photos', 'images.unsplash.com', 'placehold.co', 'images.contentstack.io'];
+
+
 export default function FarmerDashboardPage() {
   const { t } = useLanguage();
   const { toast } = useToast();
@@ -406,10 +409,19 @@ export default function FarmerDashboardPage() {
           <CardContent>
             {recentSales.length > 0 ? (
               <div className="space-y-4">
-                {recentSales.map(sale => (
-                   <div key={sale.id} className="flex items-center gap-4">
+                {recentSales.map(sale => {
+                    let imageUrl = sale.imageUrl;
+                    try {
+                        const url = new URL(sale.imageUrl);
+                        if (!ALLOWED_IMAGE_DOMAINS.includes(url.hostname)) {
+                            imageUrl = `https://picsum.photos/seed/${sale.crop.toLowerCase()}/64/64`;
+                        }
+                    } catch (e) {
+                        imageUrl = `https://picsum.photos/seed/${sale.crop.toLowerCase()}/64/64`;
+                    }
+                   return (<div key={sale.id} className="flex items-center gap-4">
                       <Image
-                        src={sale.imageUrl}
+                        src={imageUrl}
                         alt={sale.crop}
                         width={64}
                         height={64}
@@ -424,7 +436,7 @@ export default function FarmerDashboardPage() {
                         {t(`dashboard.recentSales.status.${sale.status.toLowerCase()}`, sale.status)}
                       </Badge>
                    </div>
-                ))}
+                )})}
               </div>
             ) : (
                 <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
