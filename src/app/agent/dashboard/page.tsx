@@ -76,7 +76,10 @@ export default function AgentDashboardPage() {
       <div className="mt-8 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>New Farmers</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-primary" />
+              New Farmers
+            </CardTitle>
             <CardDescription>Recently registered farmers.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -105,7 +108,10 @@ export default function AgentDashboardPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Recent Soil Test Uploads</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              Recent Soil Test Uploads
+            </CardTitle>
             <CardDescription>Latest soil analysis reports from farmers.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -133,7 +139,10 @@ export default function AgentDashboardPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Recent Sales Activity</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <ShoppingBag className="h-5 w-5 text-primary" />
+              Recent Sales Activity
+            </CardTitle>
             <CardDescription>Latest crops listed for sale.</CardDescription>
           </CardHeader>
           <CardContent>
