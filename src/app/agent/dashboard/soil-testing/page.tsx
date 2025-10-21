@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, MoreHorizontal, Upload, TestTube2, BrainCircuit } from 'lucide-react';
+import { Download, MoreHorizontal, Upload, TestTube2, BrainCircuit, CheckCircle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { cropSuggestionFromSoil } from '@/ai/flows/crop-suggestion-from-soil-flow';
+import { Badge } from '@/components/ui/badge';
 
 type SoilTestReport = {
   id: string;
@@ -29,6 +30,7 @@ type SoilTestReport = {
   nitrogen: number;
   phosphorus: number;
   potassium: number;
+  status: 'Pending' | 'Verified';
 };
 
 export default function SoilTestingPage() {
@@ -40,7 +42,12 @@ export default function SoilTestingPage() {
     const loadReports = () => {
         try {
             const storedReports = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
-            setReports(storedReports);
+            // Add a default status if it's missing for older records
+            const reportsWithStatus = storedReports.map((report: any) => ({
+                ...report,
+                status: report.status || 'Pending'
+            }));
+            setReports(reportsWithStatus.reverse());
         } catch (error) {
             console.error("Could not load soil tests from local storage", error);
         } finally {
@@ -64,6 +71,7 @@ export default function SoilTestingPage() {
           nitrogen: parseInt(formData.get('nitrogenLevel') as string, 10),
           phosphorus: parseInt(formData.get('phosphorusLevel') as string, 10),
           potassium: parseInt(formData.get('potassiumLevel') as string, 10),
+          status: 'Pending',
         };
         
         try {
@@ -82,7 +90,7 @@ export default function SoilTestingPage() {
             const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
             const updatedTests = [...allTests, newTest];
             localStorage.setItem('agri-soil-tests', JSON.stringify(updatedTests));
-            setReports(updatedTests); // Update state to re-render table
+            loadReports();
             toast({ title: 'Soil Test Uploaded', description: `Test ID ${newTest.id} for ${newTest.farmerName} has been added.` });
             setUploadOpen(false);
         } catch(error) {
@@ -91,6 +99,20 @@ export default function SoilTestingPage() {
         }
     };
     
+    const handleVerifyReport = (reportId: string) => {
+        try {
+            const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
+            const updatedTests = allTests.map((test: SoilTestReport) => 
+                test.id === reportId ? { ...test, status: 'Verified' } : test
+            );
+            localStorage.setItem('agri-soil-tests', JSON.stringify(updatedTests));
+            loadReports();
+            toast({ title: 'Report Verified', description: `Report ${reportId} has been marked as verified.` });
+        } catch (error) {
+            toast({ title: "Error", description: "Could not verify the report.", variant: "destructive" });
+        }
+    };
+
     const handleSuggestCrops = async (report: SoilTestReport) => {
         toast({ title: 'Generating Suggestions', description: 'AI is analyzing the soil report...' });
         try {
@@ -222,7 +244,13 @@ export default function SoilTestingPage() {
                             </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleSuggestCrops(report)}>
+                            {report.status === 'Pending' && (
+                                <DropdownMenuItem onClick={() => handleVerifyReport(report.id)}>
+                                    <CheckCircle className="mr-2 h-4 w-4"/>
+                                    Verify Report
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={() => handleSuggestCrops(report)} disabled={report.status !== 'Verified'}>
                                 <BrainCircuit className="mr-2 h-4 w-4"/>
                                 Suggest Crops
                             </DropdownMenuItem>
@@ -239,6 +267,7 @@ export default function SoilTestingPage() {
                     <div><span className="font-medium text-muted-foreground">N:</span> {report.nitrogen} kg/ha</div>
                     <div><span className="font-medium text-muted-foreground">P:</span> {report.phosphorus} kg/ha</div>
                     <div><span className="font-medium text-muted-foreground">K:</span> {report.potassium} kg/ha</div>
+                    <div className="col-span-2"><Badge variant={report.status === 'Verified' ? 'default' : 'secondary'}>{report.status}</Badge></div>
                 </CardContent>
                 <CardFooter className="text-xs text-muted-foreground">
                     Test Date: {report.date}

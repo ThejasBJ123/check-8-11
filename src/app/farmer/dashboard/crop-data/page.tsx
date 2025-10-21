@@ -72,6 +72,7 @@ type SoilTest = {
   nitrogen: number;
   phosphorus: number;
   potassium: number;
+  status: 'Pending' | 'Verified';
 };
 
 // Mock data for suggested growth days
@@ -113,7 +114,9 @@ export default function CropDataPage() {
       
       const allTests = JSON.parse(localStorage.getItem('agri-soil-tests') || '[]');
       const userTests = allTests.filter((test: SoilTest) => test.farmerName === user.name);
-      setSoilTests(userTests);
+      const testsWithStatus = userTests.map((test: any) => ({ ...test, status: test.status || 'Pending' }));
+      setSoilTests(testsWithStatus);
+
     } catch (error) {
       console.error("Could not load data from local storage", error);
     }
@@ -185,6 +188,7 @@ export default function CropDataPage() {
       nitrogen: parseInt(formData.get('nitrogenLevel') as string, 10),
       phosphorus: parseInt(formData.get('phosphorusLevel') as string, 10),
       potassium: parseInt(formData.get('potassiumLevel') as string, 10),
+      status: 'Pending',
     };
     
     try {
@@ -415,9 +419,12 @@ export default function CropDataPage() {
               soilTests.map((test) => (
                 <Card key={test.id} className="flex flex-col">
                   <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                        <TestTube2 className="w-5 h-5 text-primary"/>
-                        {test.id}
+                    <CardTitle className="text-lg flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                           <TestTube2 className="w-5 h-5 text-primary"/>
+                            {test.id}
+                        </div>
+                        <Badge variant={test.status === 'Verified' ? 'default' : 'secondary'}>{test.status}</Badge>
                     </CardTitle>
                     <CardDescription>Test Date: {test.date}</CardDescription>
                   </CardHeader>
@@ -515,6 +522,7 @@ export default function CropDataPage() {
              <div className="space-y-4 py-4">
                 <div><strong>Test ID:</strong> {selectedTest.id}</div>
                 <div><strong>Test Date:</strong> {selectedTest.date}</div>
+                <div><strong>Status:</strong> <Badge variant={selectedTest.status === 'Verified' ? 'default' : 'secondary'}>{selectedTest.status}</Badge></div>
                 <div><strong>pH Level:</strong> {selectedTest.ph}</div>
                 <div><strong>Nitrogen Level:</strong> <Badge>{selectedTest.nitrogen} kg/ha</Badge></div>
                 <div><strong>Phosphorus Level:</strong> <Badge>{selectedTest.phosphorus} kg/ha</Badge></div>
