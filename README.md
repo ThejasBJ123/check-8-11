@@ -1,5 +1,5 @@
 # AgriGenius AI
-
+#############################################
 Welcome to AgriGenius AI, a modern web application designed to empower farmers with AI-driven tools and insights.
 
 ## 🚀 Getting Started
@@ -78,3 +78,4 @@ The application has three user roles with pre-configured credentials for demonst
 -   **AI**: [Google Genkit](https://firebase.google.com/docs/genkit)
 -   **Icons**: [Lucide React](https://lucide.dev/)
 -   **Forms**: [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/)
+addd 
